@@ -30,7 +30,7 @@
 **Нужен ли независимый review:** <по риску, не автоматически>.
 **Следующий шаг:** <одно действие без автоматического изменения live>.
 
-## C. Исходящий Head/ГА → новый диалог (handoff)
+## C. S0+S1: исходящий Head/ГА → полный HANDOFF
 
 **HANDOFF_ID / Дата / роль:** <...>
 **CONTROL_BRANCH_COMMIT:** `organization-of-work@<sha>`.
@@ -44,18 +44,26 @@
 **Не менять без Owner:** <production, платежи, заказы, budget, secrets>.
 **Действующие разрешения:** <точно или NONE>.
 **Следующее разрешённое действие:** <одно цельное задание>.
-**Что новому диалогу прочитать:** <база + точная дельта, не 50 файлов подряд>.
+**Что новому диалогу прочитать:** <все FULL и все ADDRESSED из источникового манифеста + база/дельта>.
+**SUCCESSION_ID:** <unique>.
+**SOURCE_MANIFEST:** <INDEX | FULL/ADDRESSED | COMMIT | PATH | BLOB | READ_SCOPE | WHY_NORMATIVE | STATUS>.
+**S2_PRE_CANDIDATE_CHD:** PENDING до независимой проверки.
 **GIT_READBACK:** PASS/NOT_VERIFIED; <проверенный commit, blob, branch tip>.
 
 Исходящий фиксирует и публикует этот handoff только при реальной смене.
 
-## D. Новый Head/ГА — подтверждение контекста и роли
+## D. S3: личный CONTEXT_LOCK кандидата (только после S2 PASS)
 
 После собственного чтения источников:
 
 ```text
 PROJECT=LORA_LEYA
-ROLE=HEAD|GA|EXECUTOR|REVIEWER
+ROLE=HEAD|GA
+SUCCESSION_ID=<unique>
+CANDIDATE_ID=<Owner-selected separate chat>
+STATUS=CANDIDATE_ONLY_NOT_ACTIVE
+S2_CHD_PRE_CANDIDATE=<exact PASS ref>
+PERSONAL_SOURCE_READS=<FULL/ADDRESSED and observed blobs>
 CONTEXT_LOCK=SCOPED_ESTABLISHED|INCOMPLETE
 CONTROL_COMMIT=<actual pinned SHA>
 CODE_BASE=<actual branch@SHA or NOT_ESTABLISHED>
@@ -66,7 +74,19 @@ NEXT_ALLOWED=<concrete task>
 OWNER_ROLE_CONFIRMATION=PENDING|CONFIRMED
 ```
 
-Не объявлять `CONFIRMED` без решения Owner и не выполнять недопущенные изменения.
+Даже после OWNER_ROLE_CONFIRMATION кандидат не является ACTIVE до S5. В LOCK обязателен собственный содержательный анализ, а не только SHA.
+
+## D1. S2: независимый аудит исходного пакета до кандидата
+
+Независимость от исходящего/автора/кандидата; exact HANDOFF_COMMIT; FULL/ADDRESSED сверка; сохранение HOLD/FAIL; Git readback; вердикт PRE_CANDIDATE_PASS=PASS_SCOPED|HOLD|INCONCLUSIVE с точными исправлениями. Без PASS кандидата не запускать.
+
+## D2. S4: независимый аудит личного LOCK и Owner acceptance
+
+LOCK_COMMIT; исходный manifest/S2; личное восстановление, соблюдение норм и негативной истории; CONTEXT_CONFORMANCE=PASS_SCOPED|HOLD|INCONCLUSIVE. Это второй самостоятельный независимый verdict. Затем Owner принимает конкретного CANDIDATE_ID и LOCK_COMMIT.
+
+## D3. S5: финальная исключительная передача
+
+SUCCESSION_ID; AUTHORITY=Head_for_GA|Owner_for_Head; OLD_ACTIVE; NEW_CANDIDATE; S1_HANDOFF; S2_PASS; S3_LOCK; S4_PASS; OWNER_ACCEPTANCE; DELTA_AFTER_FREEZE; CUTOVER_COMMIT/TREE/PARENT/PATH/BLOB; BRANCH_REMOTE_READBACK. При полном PASS старый RETIRED и новый единственный ACTIVE_EXCLUSIVE. При сбое старый ACTIVE, новый CANDIDATE_ONLY.
 
 ## E. Решение ГА о приёмке
 
