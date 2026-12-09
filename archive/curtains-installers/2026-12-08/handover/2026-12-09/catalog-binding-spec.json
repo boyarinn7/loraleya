@@ -1,0 +1,1549 @@
+{
+  "status": "EXPECTED_FROM_ARCHIVED_INSTALLERS_NOT_LIVE_EXPORT",
+  "importable": false,
+  "warning": "Не записывать этот файл в postmeta. null означает неизвестный фактический ID WordPress, а не отсутствие фото. Неучтённые ключи текущего метаполя могут существовать; сохранять их при работе.",
+  "meta_key": "lora_curtains_catalog_v2",
+  "page_slug": "curtains",
+  "page_id": null,
+  "installer_archive_commit": "c3a9d52904b03d3df6fb0f3355aa0a0864adb708",
+  "expected_catalog": {
+    "photos": {
+      "hero-curtains": null,
+      "hero-tulle": null,
+      "velvet": null,
+      "jacquard": null,
+      "canvas": null,
+      "linen-look": null,
+      "chenille": null,
+      "tulle": null,
+      "pillow-plain": null,
+      "pillow-pattern": null,
+      "pillow-shape": null,
+      "tassels": null,
+      "magnets": null,
+      "eyelets": null,
+      "fringe": null,
+      "atelier": null,
+      "custom-curtains": null
+    },
+    "items": {
+      "velvet": {
+        "plain": [
+          {
+            "name": "Изумрудный",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Бордовый",
+            "photo_id": null,
+            "swatch_id": null
+          }
+        ],
+        "pattern": [
+          {
+            "name": "Бежевый",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Графитовый",
+            "photo_id": null,
+            "swatch_id": null
+          }
+        ]
+      },
+      "tulle": {
+        "mesh": [
+          {
+            "name": "Белый",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Молочный",
+            "photo_id": null,
+            "swatch_id": null
+          }
+        ],
+        "linen-look": [
+          {
+            "name": "Кремовый",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Бежевый",
+            "photo_id": null,
+            "swatch_id": null
+          }
+        ],
+        "embroidered": [
+          {
+            "name": "Белый",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Шампань",
+            "photo_id": null,
+            "swatch_id": null
+          }
+        ],
+        "colored": [
+          {
+            "name": "Пудровый",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Шалфейный",
+            "photo_id": null,
+            "swatch_id": null
+          }
+        ]
+      },
+      "jacquard": {
+        "plain": [
+          {
+            "name": "Слоновая кость",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Песочный",
+            "photo_id": null,
+            "swatch_id": null
+          }
+        ],
+        "pattern": [
+          {
+            "name": "Шампань",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Графитовый",
+            "photo_id": null,
+            "swatch_id": null
+          }
+        ]
+      },
+      "canvas": {
+        "plain": [
+          {
+            "name": "Молочный",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Бежевый",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Тауп",
+            "photo_id": null,
+            "swatch_id": null
+          }
+        ]
+      },
+      "linen-look": {
+        "plain": [
+          {
+            "name": "Кремовый",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Натуральный",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Льняной",
+            "photo_id": null,
+            "swatch_id": null
+          }
+        ]
+      },
+      "chenille": {
+        "plain": [
+          {
+            "name": "Карамельный",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Оливковый",
+            "photo_id": null,
+            "swatch_id": null
+          },
+          {
+            "name": "Мокко",
+            "photo_id": null,
+            "swatch_id": null
+          }
+        ]
+      }
+    }
+  },
+  "bindings": [
+    {
+      "json_path": [
+        "photos",
+        "hero-curtains"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/hero-curtains.webp",
+      "git_blob": "1c93b5abe74b6c490771215503d8ededb91d5eee",
+      "bytes": 326032,
+      "width": 1024,
+      "height": 1536,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:hero-curtains:1c93b5abe74b6c490771215503d8ededb91d5eee",
+      "attachment_filename_hint": "lora-demo06-hero-curtains.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "hero-tulle"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/hero-tulle.webp",
+      "git_blob": "7f1a14a8d40c37db56b00fe020d2b0b4d5caee4d",
+      "bytes": 218088,
+      "width": 1024,
+      "height": 1536,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:hero-tulle:7f1a14a8d40c37db56b00fe020d2b0b4d5caee4d",
+      "attachment_filename_hint": "lora-demo06-hero-tulle.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "velvet"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/velvet.webp",
+      "git_blob": "150bfbfa18eabbfd3e3082e3c4bfa856a00dbaae",
+      "bytes": 255776,
+      "width": 1086,
+      "height": 1448,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:velvet:150bfbfa18eabbfd3e3082e3c4bfa856a00dbaae",
+      "attachment_filename_hint": "lora-demo06-velvet.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "jacquard"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/jacquard.webp",
+      "git_blob": "79f9c321bb4c4daab2610a9d3d6f320a4a26d5d0",
+      "bytes": 579490,
+      "width": 1086,
+      "height": 1448,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:jacquard:79f9c321bb4c4daab2610a9d3d6f320a4a26d5d0",
+      "attachment_filename_hint": "lora-demo06-jacquard.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "canvas"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/canvas.webp",
+      "git_blob": "ee798b5ad244b13acf98fb99652e793013078dc9",
+      "bytes": 564392,
+      "width": 1086,
+      "height": 1448,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:canvas:ee798b5ad244b13acf98fb99652e793013078dc9",
+      "attachment_filename_hint": "lora-demo06-canvas.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "linen-look"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/linen-look.webp",
+      "git_blob": "c40daece7b15838a94259247efc0cb24960ffc46",
+      "bytes": 544806,
+      "width": 1086,
+      "height": 1448,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:linen-look:c40daece7b15838a94259247efc0cb24960ffc46",
+      "attachment_filename_hint": "lora-demo06-linen-look.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "chenille"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/chenille.webp",
+      "git_blob": "4166c182baccfef98a2549fdab4964f43b920e39",
+      "bytes": 564736,
+      "width": 1086,
+      "height": 1448,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:chenille:4166c182baccfef98a2549fdab4964f43b920e39",
+      "attachment_filename_hint": "lora-demo06-chenille.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "tulle"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/tulle.webp",
+      "git_blob": "8185554a4cee2ee9acc9280c9988fbb5301c654a",
+      "bytes": 182356,
+      "width": 1023,
+      "height": 1364,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:tulle:8185554a4cee2ee9acc9280c9988fbb5301c654a",
+      "attachment_filename_hint": "lora-demo06-tulle.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "pillow-plain"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/pillow-plain.webp",
+      "git_blob": "eeb73e4c2d4a47c5b6bd85d11e7285e55e582600",
+      "bytes": 379120,
+      "width": 1254,
+      "height": 1254,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:pillow-plain:eeb73e4c2d4a47c5b6bd85d11e7285e55e582600",
+      "attachment_filename_hint": "lora-demo06-pillow-plain.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "pillow-pattern"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/pillow-pattern.webp",
+      "git_blob": "bd8680b76fbd0429cf06be8e5e1488ab1e70f887",
+      "bytes": 518140,
+      "width": 1254,
+      "height": 1254,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:pillow-pattern:bd8680b76fbd0429cf06be8e5e1488ab1e70f887",
+      "attachment_filename_hint": "lora-demo06-pillow-pattern.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "pillow-shape"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/pillow-shape.webp",
+      "git_blob": "a20ac97ccea7cb2d925c402d8d05a7c45c0c734f",
+      "bytes": 274858,
+      "width": 1254,
+      "height": 1254,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:pillow-shape:a20ac97ccea7cb2d925c402d8d05a7c45c0c734f",
+      "attachment_filename_hint": "lora-demo06-pillow-shape.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "tassels"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/tassels.webp",
+      "git_blob": "80f65ab7836e7508eb65dfe2954e406a7c139b43",
+      "bytes": 372018,
+      "width": 1448,
+      "height": 1086,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:tassels:80f65ab7836e7508eb65dfe2954e406a7c139b43",
+      "attachment_filename_hint": "lora-demo06-tassels.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "magnets"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/magnets.webp",
+      "git_blob": "c41b0a7856e282ba8e516db96e2ce03c4eda61c3",
+      "bytes": 421512,
+      "width": 1448,
+      "height": 1086,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:magnets:c41b0a7856e282ba8e516db96e2ce03c4eda61c3",
+      "attachment_filename_hint": "lora-demo06-magnets.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "eyelets"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/eyelets.webp",
+      "git_blob": "6df62f93eb63f936752820fcd2e221cc11c45d5a",
+      "bytes": 437294,
+      "width": 1448,
+      "height": 1086,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:eyelets:6df62f93eb63f936752820fcd2e221cc11c45d5a",
+      "attachment_filename_hint": "lora-demo06-eyelets.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "fringe"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/fringe.webp",
+      "git_blob": "fdcd0ce2cb190392556d51206db95d09ab06447b",
+      "bytes": 360360,
+      "width": 1448,
+      "height": 1086,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:fringe:fdcd0ce2cb190392556d51206db95d09ab06447b",
+      "attachment_filename_hint": "lora-demo06-fringe.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "atelier"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/atelier.webp",
+      "git_blob": "005c6eebeb3b69f47f4a7d7300d396802c86f01a",
+      "bytes": 404318,
+      "width": 1024,
+      "height": 1536,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:atelier:005c6eebeb3b69f47f4a7d7300d396802c86f01a",
+      "attachment_filename_hint": "lora-demo06-atelier.webp"
+    },
+    {
+      "json_path": [
+        "photos",
+        "custom-curtains"
+      ],
+      "role": "cover",
+      "attachment_id": null,
+      "source_commit": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431",
+      "source_path": "visual-content/curtains/webp/custom-curtains.webp",
+      "git_blob": "068643961c12909ba7473bf7d130164a739b3434",
+      "bytes": 282198,
+      "width": 1024,
+      "height": 1536,
+      "sha256": null,
+      "attachment_meta_key": "_lora_demo06_source",
+      "attachment_meta_value": "e57bc3b33a06967dcfb7b17e23bdb0636ff15431:custom-curtains:068643961c12909ba7473bf7d130164a739b3434",
+      "attachment_filename_hint": "lora-demo06-custom-curtains.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "velvet",
+        "plain",
+        0,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/velvet-plain-emerald.webp",
+      "git_blob": "e4de5888c8145ac830dcd8b38faa9d70de6f8f9a",
+      "bytes": 158794,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "cfa063da98e8153d61617c9d8d318a1cf51f0aaf79f5d0952a1fb4e11d039add",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:velvet-plain-emerald.webp:e4de5888c8145ac830dcd8b38faa9d70de6f8f9a",
+      "attachment_filename_hint": "lora-demo07-velvet-plain-emerald.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "velvet",
+        "plain",
+        0,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/velvet-plain-emerald-swatch.webp",
+      "git_blob": "a81523d88884b22528e3d7a5e859a4a8b0d8854a",
+      "bytes": 12012,
+      "width": 256,
+      "height": 256,
+      "sha256": "a2e72da3a33fcedede9eeb39efce4c38b1da38414d8ec6566d8bf231d4d4f252",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:velvet-plain-emerald-swatch.webp:a81523d88884b22528e3d7a5e859a4a8b0d8854a",
+      "attachment_filename_hint": "lora-demo07-velvet-plain-emerald-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "velvet",
+        "plain",
+        1,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/velvet-plain-burgundy.webp",
+      "git_blob": "b0a3d2415d0fe5bb3f39273bdcf1a03bd8754a96",
+      "bytes": 127546,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "e4a205b2a007dc44b37ee4340d8cee4ba57633bbff6e973717f4a1a497c49516",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:velvet-plain-burgundy.webp:b0a3d2415d0fe5bb3f39273bdcf1a03bd8754a96",
+      "attachment_filename_hint": "lora-demo07-velvet-plain-burgundy.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "velvet",
+        "plain",
+        1,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/velvet-plain-burgundy-swatch.webp",
+      "git_blob": "4ab5ebf500e8c6389126e608e8ba6418f7ebaa31",
+      "bytes": 10592,
+      "width": 256,
+      "height": 256,
+      "sha256": "022e4faa4edad529c284404e77dc69feb040c7c4027865f97373a8ea3f1d391d",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:velvet-plain-burgundy-swatch.webp:4ab5ebf500e8c6389126e608e8ba6418f7ebaa31",
+      "attachment_filename_hint": "lora-demo07-velvet-plain-burgundy-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "velvet",
+        "pattern",
+        0,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/velvet-pattern-beige.webp",
+      "git_blob": "05cc773e0c6f91c1101bbbfc775b63aabc5c5835",
+      "bytes": 244810,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "7ec8998d6940a01558eb80dd92ef13a3448288ab276eb04cdf65a7bee980d137",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:velvet-pattern-beige.webp:05cc773e0c6f91c1101bbbfc775b63aabc5c5835",
+      "attachment_filename_hint": "lora-demo07-velvet-pattern-beige.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "velvet",
+        "pattern",
+        0,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/velvet-pattern-beige-swatch.webp",
+      "git_blob": "2b6f4fddffaf89a9e6b0509b59aece2741b22ff9",
+      "bytes": 22352,
+      "width": 256,
+      "height": 256,
+      "sha256": "f7d00a3b4762af9bb878f2e7fdc35f8840ee2d89d2196a655f073888371c5792",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:velvet-pattern-beige-swatch.webp:2b6f4fddffaf89a9e6b0509b59aece2741b22ff9",
+      "attachment_filename_hint": "lora-demo07-velvet-pattern-beige-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "velvet",
+        "pattern",
+        1,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/velvet-pattern-graphite.webp",
+      "git_blob": "f27bbeb012871a9b3964c09753df73c1090cffea",
+      "bytes": 222008,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "264017b3bf71ef6edb469a2acb40e36e0ba86f28088138d2e04b1b4801b0da7e",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:velvet-pattern-graphite.webp:f27bbeb012871a9b3964c09753df73c1090cffea",
+      "attachment_filename_hint": "lora-demo07-velvet-pattern-graphite.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "velvet",
+        "pattern",
+        1,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/velvet-pattern-graphite-swatch.webp",
+      "git_blob": "7305d42e626133990983ca6c60d37fa3ede80199",
+      "bytes": 19202,
+      "width": 256,
+      "height": 256,
+      "sha256": "cccd29d6130c9052f0c03dcccb39110a01f2aaaeefc25b88dad0ce5f5bfd8c0e",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:velvet-pattern-graphite-swatch.webp:7305d42e626133990983ca6c60d37fa3ede80199",
+      "attachment_filename_hint": "lora-demo07-velvet-pattern-graphite-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "mesh",
+        0,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-mesh-white.webp",
+      "git_blob": "2e0f615cdfd71d8b9efca311de9e43a56c95a1a9",
+      "bytes": 482050,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "08954a6673545ca79d6a1acc9625f34935e8e7cba7c2ba07fa4c93d5ec4ec948",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-mesh-white.webp:2e0f615cdfd71d8b9efca311de9e43a56c95a1a9",
+      "attachment_filename_hint": "lora-demo07-tulle-mesh-white.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "mesh",
+        0,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-mesh-white-swatch.webp",
+      "git_blob": "5ce8f31d4c4842309af575f34c2cc077b0e69463",
+      "bytes": 23646,
+      "width": 256,
+      "height": 256,
+      "sha256": "6c5027b626dba83c9fe017b22a5ab2806881ca31d166d9a7ac2348f1fe72cae8",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-mesh-white-swatch.webp:5ce8f31d4c4842309af575f34c2cc077b0e69463",
+      "attachment_filename_hint": "lora-demo07-tulle-mesh-white-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "mesh",
+        1,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-mesh-milk.webp",
+      "git_blob": "1e98ca6d45852d53bde3b2aa4118be8c76e32cb6",
+      "bytes": 521476,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "a43b5c3f53b4f7d3ef1573fea38d4c428352a69bd7bd7196f2b264b28ff41b5f",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-mesh-milk.webp:1e98ca6d45852d53bde3b2aa4118be8c76e32cb6",
+      "attachment_filename_hint": "lora-demo07-tulle-mesh-milk.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "mesh",
+        1,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-mesh-milk-swatch.webp",
+      "git_blob": "692e2328e7e04bb0ce4e8a37e23cb6da46aafd63",
+      "bytes": 23070,
+      "width": 256,
+      "height": 256,
+      "sha256": "28deb087e9cfff37fed9825f1ae28c50b94889b0b6b247e438994690cca59ae9",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-mesh-milk-swatch.webp:692e2328e7e04bb0ce4e8a37e23cb6da46aafd63",
+      "attachment_filename_hint": "lora-demo07-tulle-mesh-milk-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "linen-look",
+        0,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-linen-cream.webp",
+      "git_blob": "99ea420124bc481a07dd07ee00950e9858649daf",
+      "bytes": 296370,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "a2f0e2a1df00f372e0a9e419453e7a03a14fc00f16ee9958f8154b490f0b2fe6",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-linen-cream.webp:99ea420124bc481a07dd07ee00950e9858649daf",
+      "attachment_filename_hint": "lora-demo07-tulle-linen-cream.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "linen-look",
+        0,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-linen-cream-swatch.webp",
+      "git_blob": "7ee52c0337718605ce8fd9aabc94e8ced059462a",
+      "bytes": 20918,
+      "width": 256,
+      "height": 256,
+      "sha256": "96326ac06d33c25d3dc01e3d0e052ef82ff3143134bdebfc26b993ecdca4fabc",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-linen-cream-swatch.webp:7ee52c0337718605ce8fd9aabc94e8ced059462a",
+      "attachment_filename_hint": "lora-demo07-tulle-linen-cream-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "linen-look",
+        1,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-linen-beige.webp",
+      "git_blob": "7ba70adc0e0e33449adb4d207cfa1131073fc0b3",
+      "bytes": 377346,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "b3420d1f0934417420794f998a4d77485c28f0ef7254c325d817cb5e05c2e42d",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-linen-beige.webp:7ba70adc0e0e33449adb4d207cfa1131073fc0b3",
+      "attachment_filename_hint": "lora-demo07-tulle-linen-beige.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "linen-look",
+        1,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-linen-beige-swatch.webp",
+      "git_blob": "11df9102e40df34d316e40b656fb4b08e95ed570",
+      "bytes": 28060,
+      "width": 256,
+      "height": 256,
+      "sha256": "bbcd92808abe5475977bac458e84b61b44d929f4b745a95ad57f06e71858c919",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-linen-beige-swatch.webp:11df9102e40df34d316e40b656fb4b08e95ed570",
+      "attachment_filename_hint": "lora-demo07-tulle-linen-beige-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "embroidered",
+        0,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-embroidered-white.webp",
+      "git_blob": "d09bad8557ceb8ce417ba7046dc1c62509a5b852",
+      "bytes": 194494,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "0ead61000c07e40ce61ced23e277b6d101ae5eb40b088cc01b5c49db81765942",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-embroidered-white.webp:d09bad8557ceb8ce417ba7046dc1c62509a5b852",
+      "attachment_filename_hint": "lora-demo07-tulle-embroidered-white.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "embroidered",
+        0,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-embroidered-white-swatch.webp",
+      "git_blob": "a78ac329af555af33ee8aa9f67cec3395d42a9a4",
+      "bytes": 20558,
+      "width": 256,
+      "height": 256,
+      "sha256": "ae47c873b803b5384098fc621ded86a87f07e613351c61a538c993d294f9bf5e",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-embroidered-white-swatch.webp:a78ac329af555af33ee8aa9f67cec3395d42a9a4",
+      "attachment_filename_hint": "lora-demo07-tulle-embroidered-white-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "embroidered",
+        1,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-embroidered-champagne.webp",
+      "git_blob": "73a8a1cfd1a094a776e7bd7e071acfc2dc066e41",
+      "bytes": 255080,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "dce2c3a551ee0f32e0eea61961e922af99ec57d2d5ace1b4932f79f67015a891",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-embroidered-champagne.webp:73a8a1cfd1a094a776e7bd7e071acfc2dc066e41",
+      "attachment_filename_hint": "lora-demo07-tulle-embroidered-champagne.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "embroidered",
+        1,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-embroidered-champagne-swatch.webp",
+      "git_blob": "e8ef131e6a92c0a19819812458ec40a6e30a5d05",
+      "bytes": 28578,
+      "width": 256,
+      "height": 256,
+      "sha256": "f903a65de6077351225880e280a8a9e0dc93d05c23db26664f836dc5dc79c3b1",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-embroidered-champagne-swatch.webp:e8ef131e6a92c0a19819812458ec40a6e30a5d05",
+      "attachment_filename_hint": "lora-demo07-tulle-embroidered-champagne-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "colored",
+        0,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-colored-powder.webp",
+      "git_blob": "9b85ac083afde47a9ce46cccde955e980d15f58b",
+      "bytes": 211032,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "998dc449120d56338ecc8a0b92ff207833759aa62e324ff433be2d941d15613a",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-colored-powder.webp:9b85ac083afde47a9ce46cccde955e980d15f58b",
+      "attachment_filename_hint": "lora-demo07-tulle-colored-powder.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "colored",
+        0,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-colored-powder-swatch.webp",
+      "git_blob": "05aa601998efe4a6faee254af41fe994bd93ef2f",
+      "bytes": 15274,
+      "width": 256,
+      "height": 256,
+      "sha256": "f01f44852a3d8d51d6895f57027a5fb7136864aa106cd465df93dcc994a2450f",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-colored-powder-swatch.webp:05aa601998efe4a6faee254af41fe994bd93ef2f",
+      "attachment_filename_hint": "lora-demo07-tulle-colored-powder-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "colored",
+        1,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-colored-sage.webp",
+      "git_blob": "dab1b825d103ba5bb5c03f8121525e42e4eb9588",
+      "bytes": 331608,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "b146f28f14592c88890d45230294d35b5dceb1db67011f3aaa899dd7a09a451f",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-colored-sage.webp:dab1b825d103ba5bb5c03f8121525e42e4eb9588",
+      "attachment_filename_hint": "lora-demo07-tulle-colored-sage.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "tulle",
+        "colored",
+        1,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "7bcb482a1e0201a7b866913e505fd19f102d117f",
+      "source_path": "visual-content/curtains/modal/tulle-colored-sage-swatch.webp",
+      "git_blob": "027532ac51d5c56d9011d8bf1b1fd58a805ca0d2",
+      "bytes": 13466,
+      "width": 256,
+      "height": 256,
+      "sha256": "6bf83703505ab13b41b8c249de78dc5b39e73b1b50776b764123408ee0398709",
+      "attachment_meta_key": "_lora_demo07_source",
+      "attachment_meta_value": "7bcb482a1e0201a7b866913e505fd19f102d117f:tulle-colored-sage-swatch.webp:027532ac51d5c56d9011d8bf1b1fd58a805ca0d2",
+      "attachment_filename_hint": "lora-demo07-tulle-colored-sage-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "jacquard",
+        "plain",
+        0,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/jacquard-plain-ivory.webp",
+      "git_blob": "1ba057ccadda847da254ae965339aca17f5ece22",
+      "bytes": 226098,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "eefcfe1fa391feed28cd553a94b3a43e1f073c8bb61d63029f5795ba41795e56",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:jacquard-plain-ivory.webp:1ba057ccadda847da254ae965339aca17f5ece22",
+      "attachment_filename_hint": "lora-demo08-jacquard-plain-ivory.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "jacquard",
+        "plain",
+        0,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/jacquard-plain-ivory-swatch.webp",
+      "git_blob": "8406b3f790b8003c8b35799d5e244a669bb79b4b",
+      "bytes": 16256,
+      "width": 256,
+      "height": 256,
+      "sha256": "46053d6457c20c62f76e99724dd1ba3003997b8df7491076005b79ca178e376e",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:jacquard-plain-ivory-swatch.webp:8406b3f790b8003c8b35799d5e244a669bb79b4b",
+      "attachment_filename_hint": "lora-demo08-jacquard-plain-ivory-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "jacquard",
+        "plain",
+        1,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/jacquard-plain-sand.webp",
+      "git_blob": "fb14b34cacb89aff72dc385f2df3019d295bfdca",
+      "bytes": 266266,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "3300657c5053900c0b021b96151c29b28d7f8fa2d007488751766f0efe5a9e79",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:jacquard-plain-sand.webp:fb14b34cacb89aff72dc385f2df3019d295bfdca",
+      "attachment_filename_hint": "lora-demo08-jacquard-plain-sand.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "jacquard",
+        "plain",
+        1,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/jacquard-plain-sand-swatch.webp",
+      "git_blob": "49a1296c8de51aaeddd0f2bd4a2fcb54e6e3ac87",
+      "bytes": 18170,
+      "width": 256,
+      "height": 256,
+      "sha256": "8764691996567873b7a9a3f3d643b403f63909f641cda889cb730424f4c2820a",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:jacquard-plain-sand-swatch.webp:49a1296c8de51aaeddd0f2bd4a2fcb54e6e3ac87",
+      "attachment_filename_hint": "lora-demo08-jacquard-plain-sand-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "jacquard",
+        "pattern",
+        0,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/jacquard-pattern-champagne.webp",
+      "git_blob": "168ccff55db5146cdb189ac37a3926a10ae79bff",
+      "bytes": 520278,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "ce962d73a651409851817e0d6ecdfaa7fd5632b232d3e93c053e41d3d2c4021b",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:jacquard-pattern-champagne.webp:168ccff55db5146cdb189ac37a3926a10ae79bff",
+      "attachment_filename_hint": "lora-demo08-jacquard-pattern-champagne.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "jacquard",
+        "pattern",
+        0,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/jacquard-pattern-champagne-swatch.webp",
+      "git_blob": "81f5e5abe00e1661ff5833545c31807d0cfe1703",
+      "bytes": 32650,
+      "width": 256,
+      "height": 256,
+      "sha256": "61aeb72e8446603e9e2a903ef840d1d78be4dcad1cc7226c1919041d5d73b392",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:jacquard-pattern-champagne-swatch.webp:81f5e5abe00e1661ff5833545c31807d0cfe1703",
+      "attachment_filename_hint": "lora-demo08-jacquard-pattern-champagne-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "jacquard",
+        "pattern",
+        1,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/jacquard-pattern-graphite.webp",
+      "git_blob": "29a73ce501f438bb6a762bb76db22bc694b7ce16",
+      "bytes": 493086,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "f5875e8ac0385b6befa85699abf2abcf369af456a66d8a18030a4519e75311d9",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:jacquard-pattern-graphite.webp:29a73ce501f438bb6a762bb76db22bc694b7ce16",
+      "attachment_filename_hint": "lora-demo08-jacquard-pattern-graphite.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "jacquard",
+        "pattern",
+        1,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/jacquard-pattern-graphite-swatch.webp",
+      "git_blob": "f909f16f546f1b644f89fc0d7b1026fb62fb6905",
+      "bytes": 31878,
+      "width": 256,
+      "height": 256,
+      "sha256": "6196c00a38b6bbe63f44494bc279e2282c0f7a9b78f3983a5354e92490e23c24",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:jacquard-pattern-graphite-swatch.webp:f909f16f546f1b644f89fc0d7b1026fb62fb6905",
+      "attachment_filename_hint": "lora-demo08-jacquard-pattern-graphite-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "canvas",
+        "plain",
+        0,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/canvas-plain-milk.webp",
+      "git_blob": "d91eb344d9cac30b87e307a8520c5f95f994ac62",
+      "bytes": 425484,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "4a0db9ec53713a5c663f1407c0fb1cf321b6c42f3330c00204a4440438f19182",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:canvas-plain-milk.webp:d91eb344d9cac30b87e307a8520c5f95f994ac62",
+      "attachment_filename_hint": "lora-demo08-canvas-plain-milk.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "canvas",
+        "plain",
+        0,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/canvas-plain-milk-swatch.webp",
+      "git_blob": "53eb82001f2ae99a827f966b7a9ec573caa672c5",
+      "bytes": 30364,
+      "width": 256,
+      "height": 256,
+      "sha256": "cb13fea676fe8c417f4352c49ad047bea0c767c7d1ba0345ce6991224a4d59ca",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:canvas-plain-milk-swatch.webp:53eb82001f2ae99a827f966b7a9ec573caa672c5",
+      "attachment_filename_hint": "lora-demo08-canvas-plain-milk-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "canvas",
+        "plain",
+        1,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/canvas-plain-beige.webp",
+      "git_blob": "6eb426a89866d03fefa0ee199fab20a71e1b22fa",
+      "bytes": 473308,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "5a86c9789763f20d3d7e15d4bd214d96602c52ead4d8b3e20d7088b1d45149b6",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:canvas-plain-beige.webp:6eb426a89866d03fefa0ee199fab20a71e1b22fa",
+      "attachment_filename_hint": "lora-demo08-canvas-plain-beige.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "canvas",
+        "plain",
+        1,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/canvas-plain-beige-swatch.webp",
+      "git_blob": "3196ab5ad11fda01f38ebdf04eae6ef171ac510d",
+      "bytes": 31234,
+      "width": 256,
+      "height": 256,
+      "sha256": "54caceb539009e4486390be657cf6320083f443a47f23da9c4bfd01c1e85a67e",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:canvas-plain-beige-swatch.webp:3196ab5ad11fda01f38ebdf04eae6ef171ac510d",
+      "attachment_filename_hint": "lora-demo08-canvas-plain-beige-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "canvas",
+        "plain",
+        2,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/canvas-plain-taupe.webp",
+      "git_blob": "0724870d65ed8e566460ff94d1d7285505a4b1fe",
+      "bytes": 507892,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "acac6550427b19a078a5c8314c4a4932b7a9ef276539bae830013128e3f3d8f3",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:canvas-plain-taupe.webp:0724870d65ed8e566460ff94d1d7285505a4b1fe",
+      "attachment_filename_hint": "lora-demo08-canvas-plain-taupe.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "canvas",
+        "plain",
+        2,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/canvas-plain-taupe-swatch.webp",
+      "git_blob": "00d890447c2d5c04fa308f932d56d03b49284814",
+      "bytes": 31290,
+      "width": 256,
+      "height": 256,
+      "sha256": "4e9a94d656e68e100aef3700ecdb8a5af585448bc7c59ba44fec75773df8a821",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:canvas-plain-taupe-swatch.webp:00d890447c2d5c04fa308f932d56d03b49284814",
+      "attachment_filename_hint": "lora-demo08-canvas-plain-taupe-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "linen-look",
+        "plain",
+        0,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/linen-look-plain-cream.webp",
+      "git_blob": "b6717dcbfaf7beecea78f868672b9ab1918be585",
+      "bytes": 424730,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "0c0bc7b387a95901d9e162b3a056be1a3c078206f0036e448e668058ce742bcf",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:linen-look-plain-cream.webp:b6717dcbfaf7beecea78f868672b9ab1918be585",
+      "attachment_filename_hint": "lora-demo08-linen-look-plain-cream.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "linen-look",
+        "plain",
+        0,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/linen-look-plain-cream-swatch.webp",
+      "git_blob": "9a7002f59fedfbf55c7ec7cca9c43ee3be5fa28b",
+      "bytes": 28840,
+      "width": 256,
+      "height": 256,
+      "sha256": "ddd219c5353e5d1a03b7de6f3a6fe2f798cfefab89847028aba25d75ceeb4b1c",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:linen-look-plain-cream-swatch.webp:9a7002f59fedfbf55c7ec7cca9c43ee3be5fa28b",
+      "attachment_filename_hint": "lora-demo08-linen-look-plain-cream-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "linen-look",
+        "plain",
+        1,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/linen-look-plain-natural.webp",
+      "git_blob": "9eb4af78e5a19f3e22994cbdd62fafffc1b1da8c",
+      "bytes": 455020,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "4c8a15052ea764eb2485551376d005dc0abacbc9b6d85552fcd4c7a46beff8c6",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:linen-look-plain-natural.webp:9eb4af78e5a19f3e22994cbdd62fafffc1b1da8c",
+      "attachment_filename_hint": "lora-demo08-linen-look-plain-natural.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "linen-look",
+        "plain",
+        1,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/linen-look-plain-natural-swatch.webp",
+      "git_blob": "fcde68972be564f06b9ff63f8d426e520e4cff7a",
+      "bytes": 29302,
+      "width": 256,
+      "height": 256,
+      "sha256": "e9e549a5afa7334ecd5609e1367559adba040ff422b3ca003cffe8e249c61d53",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:linen-look-plain-natural-swatch.webp:fcde68972be564f06b9ff63f8d426e520e4cff7a",
+      "attachment_filename_hint": "lora-demo08-linen-look-plain-natural-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "linen-look",
+        "plain",
+        2,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/linen-look-plain-flax.webp",
+      "git_blob": "fee3dc2e57aa61fa1649e2d391f56b59da1d0077",
+      "bytes": 473264,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "fce8057ce3f8ef86979bace3ad9626b3895210674951031db011d714c5587853",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:linen-look-plain-flax.webp:fee3dc2e57aa61fa1649e2d391f56b59da1d0077",
+      "attachment_filename_hint": "lora-demo08-linen-look-plain-flax.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "linen-look",
+        "plain",
+        2,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/linen-look-plain-flax-swatch.webp",
+      "git_blob": "748711a61c84275c39c5216712bdeb8a90fede0c",
+      "bytes": 28908,
+      "width": 256,
+      "height": 256,
+      "sha256": "c742df1aa5437975efab5f155ef4a845786c13bbf3d147288b18903303f8ce8f",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:linen-look-plain-flax-swatch.webp:748711a61c84275c39c5216712bdeb8a90fede0c",
+      "attachment_filename_hint": "lora-demo08-linen-look-plain-flax-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "chenille",
+        "plain",
+        0,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/chenille-plain-caramel.webp",
+      "git_blob": "c4c061fdfc8f347b370af7bf34280e752ff8603f",
+      "bytes": 568564,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "b6831eef7f4b04f02365a7c52642aec820becbaab05a8a09a0901e222d5d4c29",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:chenille-plain-caramel.webp:c4c061fdfc8f347b370af7bf34280e752ff8603f",
+      "attachment_filename_hint": "lora-demo08-chenille-plain-caramel.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "chenille",
+        "plain",
+        0,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/chenille-plain-caramel-swatch.webp",
+      "git_blob": "9dd91a4fb38d69a87a9e846c649cd57b8437a2f7",
+      "bytes": 40260,
+      "width": 256,
+      "height": 256,
+      "sha256": "cbfa3231320fac49a242ecec27ada3922fe34e48d59ddd59b46fcda905ec335b",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:chenille-plain-caramel-swatch.webp:9dd91a4fb38d69a87a9e846c649cd57b8437a2f7",
+      "attachment_filename_hint": "lora-demo08-chenille-plain-caramel-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "chenille",
+        "plain",
+        1,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/chenille-plain-olive.webp",
+      "git_blob": "595ad54674a36ce3c4632777127f8c78ac284f67",
+      "bytes": 544744,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "f16738c21b841364511f823975e4490a250db79d8386560a21c94b1b494c4739",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:chenille-plain-olive.webp:595ad54674a36ce3c4632777127f8c78ac284f67",
+      "attachment_filename_hint": "lora-demo08-chenille-plain-olive.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "chenille",
+        "plain",
+        1,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/chenille-plain-olive-swatch.webp",
+      "git_blob": "a42f8194b1d4efce5ad4c0993322c13219fc8c17",
+      "bytes": 36156,
+      "width": 256,
+      "height": 256,
+      "sha256": "fa7c45d505e5b1284a487fd4f7a84f8effa199646fc26251c76a5665ec8eb4bb",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:chenille-plain-olive-swatch.webp:a42f8194b1d4efce5ad4c0993322c13219fc8c17",
+      "attachment_filename_hint": "lora-demo08-chenille-plain-olive-swatch.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "chenille",
+        "plain",
+        2,
+        "photo_id"
+      ],
+      "role": "variant_photo",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/chenille-plain-mocha.webp",
+      "git_blob": "1c0b51d980e684da17cad189db16e8c2136fa49a",
+      "bytes": 523776,
+      "width": 1086,
+      "height": 1448,
+      "sha256": "aa0c09bba026e24dafeb6dbb9c81010502104703e19104cf445f32e697e60539",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:chenille-plain-mocha.webp:1c0b51d980e684da17cad189db16e8c2136fa49a",
+      "attachment_filename_hint": "lora-demo08-chenille-plain-mocha.webp"
+    },
+    {
+      "json_path": [
+        "items",
+        "chenille",
+        "plain",
+        2,
+        "swatch_id"
+      ],
+      "role": "swatch",
+      "attachment_id": null,
+      "source_commit": "64ef249c1f1ece5425052f1b28e0c3758c4d1297",
+      "source_path": "visual-content/curtains/modal-remaining/chenille-plain-mocha-swatch.webp",
+      "git_blob": "1f8726754af5b1bd06bc06bbe3216730c4863611",
+      "bytes": 35232,
+      "width": 256,
+      "height": 256,
+      "sha256": "fa876f19ed5bae5379a1a602079e252d2bdf071727e127692156828f7abd96af",
+      "attachment_meta_key": "_lora_demo08_source",
+      "attachment_meta_value": "64ef249c1f1ece5425052f1b28e0c3758c4d1297:chenille-plain-mocha-swatch.webp:1f8726754af5b1bd06bc06bbe3216730c4863611",
+      "attachment_filename_hint": "lora-demo08-chenille-plain-mocha-swatch.webp"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "status": "EXTRACTED_FROM_ARCHIVED_INSTALLERS_NOT_LIVE_SERVER_READBACK",
+  "source_archive_commit": "c3a9d52904b03d3df6fb0f3355aa0a0864adb708",
+  "sources": [
+    {
+      "file": "header.php",
+      "stage": 3,
+      "source_installer": "lora-step-03-seo.php",
+      "sha256": "c8fc8e628e7ad951e3cfe62c460ee8e89aacad8348e3f14a51b2c80cf6cd1824",
+      "git_blob": "1999c69759782ace49e0a100a5afd68fea5486a7",
+      "bytes": 4154
+    },
+    {
+      "file": "front-page.php",
+      "stage": 4,
+      "source_installer": "lora-step-04-layout.php",
+      "sha256": "13e8b7aace2082910f94fccac5d9d676cecff3846d4377a0b17e04b97999f1b1",
+      "git_blob": "319228fe09e77c7e0abda4ec7e7745795f656e9d",
+      "bytes": 19553
+    },
+    {
+      "file": "page-curtains.php",
+      "stage": 5,
+      "source_installer": "lora-step-05-design.php",
+      "sha256": "27aecf0b54f132dfedee61984f15980283f369ec2817931aae3e7a5ec7a89aa0",
+      "git_blob": "f868020ee7a4e0a912920080e7d54cdf152bc2d1",
+      "bytes": 27533
+    },
+    {
+      "file": "page-individualnyy-zakaz.php",
+      "stage": 5,
+      "source_installer": "lora-step-05-design.php",
+      "sha256": "b1fdca6b92b1f4ebaaf8934406fde1ff40c8a9da3bb6881f7d321b7a28a26812",
+      "git_blob": "ae2bd441e480c7de0b50fb2feee3be83db9d857b",
+      "bytes": 19315
+    }
+  ]
+}
