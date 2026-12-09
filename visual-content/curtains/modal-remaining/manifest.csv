@@ -1,0 +1,27 @@
+﻿material,variety,shade,variant_id,role,filename,paired_file,width,height,sha256,bytes
+Жаккард,Однотонный,Слоновая кость,jacquard-plain-ivory,photo,jacquard-plain-ivory.webp,jacquard-plain-ivory-swatch.webp,1086,1448,eefcfe1fa391feed28cd553a94b3a43e1f073c8bb61d63029f5795ba41795e56,226098
+Жаккард,Однотонный,Слоновая кость,jacquard-plain-ivory,swatch,jacquard-plain-ivory-swatch.webp,jacquard-plain-ivory.webp,256,256,46053d6457c20c62f76e99724dd1ba3003997b8df7491076005b79ca178e376e,16256
+Жаккард,Однотонный,Песочный,jacquard-plain-sand,photo,jacquard-plain-sand.webp,jacquard-plain-sand-swatch.webp,1086,1448,3300657c5053900c0b021b96151c29b28d7f8fa2d007488751766f0efe5a9e79,266266
+Жаккард,Однотонный,Песочный,jacquard-plain-sand,swatch,jacquard-plain-sand-swatch.webp,jacquard-plain-sand.webp,256,256,8764691996567873b7a9a3f3d643b403f63909f641cda889cb730424f4c2820a,18170
+Жаккард,С рисунком,Шампань,jacquard-pattern-champagne,photo,jacquard-pattern-champagne.webp,jacquard-pattern-champagne-swatch.webp,1086,1448,ce962d73a651409851817e0d6ecdfaa7fd5632b232d3e93c053e41d3d2c4021b,520278
+Жаккард,С рисунком,Шампань,jacquard-pattern-champagne,swatch,jacquard-pattern-champagne-swatch.webp,jacquard-pattern-champagne.webp,256,256,61aeb72e8446603e9e2a903ef840d1d78be4dcad1cc7226c1919041d5d73b392,32650
+Жаккард,С рисунком,Графитовый,jacquard-pattern-graphite,photo,jacquard-pattern-graphite.webp,jacquard-pattern-graphite-swatch.webp,1086,1448,f5875e8ac0385b6befa85699abf2abcf369af456a66d8a18030a4519e75311d9,493086
+Жаккард,С рисунком,Графитовый,jacquard-pattern-graphite,swatch,jacquard-pattern-graphite-swatch.webp,jacquard-pattern-graphite.webp,256,256,6196c00a38b6bbe63f44494bc279e2282c0f7a9b78f3983a5354e92490e23c24,31878
+Канвас,Однотонный,Молочный,canvas-plain-milk,photo,canvas-plain-milk.webp,canvas-plain-milk-swatch.webp,1086,1448,4a0db9ec53713a5c663f1407c0fb1cf321b6c42f3330c00204a4440438f19182,425484
+Канвас,Однотонный,Молочный,canvas-plain-milk,swatch,canvas-plain-milk-swatch.webp,canvas-plain-milk.webp,256,256,cb13fea676fe8c417f4352c49ad047bea0c767c7d1ba0345ce6991224a4d59ca,30364
+Канвас,Однотонный,Бежевый,canvas-plain-beige,photo,canvas-plain-beige.webp,canvas-plain-beige-swatch.webp,1086,1448,5a86c9789763f20d3d7e15d4bd214d96602c52ead4d8b3e20d7088b1d45149b6,473308
+Канвас,Однотонный,Бежевый,canvas-plain-beige,swatch,canvas-plain-beige-swatch.webp,canvas-plain-beige.webp,256,256,54caceb539009e4486390be657cf6320083f443a47f23da9c4bfd01c1e85a67e,31234
+Канвас,Однотонный,Тауп,canvas-plain-taupe,photo,canvas-plain-taupe.webp,canvas-plain-taupe-swatch.webp,1086,1448,acac6550427b19a078a5c8314c4a4932b7a9ef276539bae830013128e3f3d8f3,507892
+Канвас,Однотонный,Тауп,canvas-plain-taupe,swatch,canvas-plain-taupe-swatch.webp,canvas-plain-taupe.webp,256,256,4e9a94d656e68e100aef3700ecdb8a5af585448bc7c59ba44fec75773df8a821,31290
+Имитация льна,Однотонный,Кремовый,linen-look-plain-cream,photo,linen-look-plain-cream.webp,linen-look-plain-cream-swatch.webp,1086,1448,0c0bc7b387a95901d9e162b3a056be1a3c078206f0036e448e668058ce742bcf,424730
+Имитация льна,Однотонный,Кремовый,linen-look-plain-cream,swatch,linen-look-plain-cream-swatch.webp,linen-look-plain-cream.webp,256,256,ddd219c5353e5d1a03b7de6f3a6fe2f798cfefab89847028aba25d75ceeb4b1c,28840
+Имитация льна,Однотонный,Натуральный,linen-look-plain-natural,photo,linen-look-plain-natural.webp,linen-look-plain-natural-swatch.webp,1086,1448,4c8a15052ea764eb2485551376d005dc0abacbc9b6d85552fcd4c7a46beff8c6,455020
+Имитация льна,Однотонный,Натуральный,linen-look-plain-natural,swatch,linen-look-plain-natural-swatch.webp,linen-look-plain-natural.webp,256,256,e9e549a5afa7334ecd5609e1367559adba040ff422b3ca003cffe8e249c61d53,29302
+Имитация льна,Однотонный,Льняной,linen-look-plain-flax,photo,linen-look-plain-flax.webp,linen-look-plain-flax-swatch.webp,1086,1448,fce8057ce3f8ef86979bace3ad9626b3895210674951031db011d714c5587853,473264
+Имитация льна,Однотонный,Льняной,linen-look-plain-flax,swatch,linen-look-plain-flax-swatch.webp,linen-look-plain-flax.webp,256,256,c742df1aa5437975efab5f155ef4a845786c13bbf3d147288b18903303f8ce8f,28908
+Шенилл,Однотонный,Карамельный,chenille-plain-caramel,photo,chenille-plain-caramel.webp,chenille-plain-caramel-swatch.webp,1086,1448,b6831eef7f4b04f02365a7c52642aec820becbaab05a8a09a0901e222d5d4c29,568564
+Шенилл,Однотонный,Карамельный,chenille-plain-caramel,swatch,chenille-plain-caramel-swatch.webp,chenille-plain-caramel.webp,256,256,cbfa3231320fac49a242ecec27ada3922fe34e48d59ddd59b46fcda905ec335b,40260
+Шенилл,Однотонный,Оливковый,chenille-plain-olive,photo,chenille-plain-olive.webp,chenille-plain-olive-swatch.webp,1086,1448,f16738c21b841364511f823975e4490a250db79d8386560a21c94b1b494c4739,544744
+Шенилл,Однотонный,Оливковый,chenille-plain-olive,swatch,chenille-plain-olive-swatch.webp,chenille-plain-olive.webp,256,256,fa7c45d505e5b1284a487fd4f7a84f8effa199646fc26251c76a5665ec8eb4bb,36156
+Шенилл,Однотонный,Мокко,chenille-plain-mocha,photo,chenille-plain-mocha.webp,chenille-plain-mocha-swatch.webp,1086,1448,aa0c09bba026e24dafeb6dbb9c81010502104703e19104cf445f32e697e60539,523776
+Шенилл,Однотонный,Мокко,chenille-plain-mocha,swatch,chenille-plain-mocha-swatch.webp,chenille-plain-mocha.webp,256,256,fa876f19ed5bae5379a1a602079e252d2bdf071727e127692156828f7abd96af,35232
