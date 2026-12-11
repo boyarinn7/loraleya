@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+*.dpapi
+*.tmp
+.env*
+*storage_state*
+*auth.json
+*cookies*
+*token*
+playwright-report/
+test-results/
+*.har
+*.trace
