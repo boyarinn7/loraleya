@@ -29,4 +29,35 @@ API 8/8; UI groups 4/4 (16 individual selection checks, including zero-stock and
 COMMERCE_READONLY_SUMMARY 21 / 21
 
 ## Scope and next stage
-No cart mutation or checkout in phase 1. No direct server hash readback by QA; source identity based on executor handoff. No external asset or real mobile device coverage. Prices verified in quote response; note stock/availability and buy enable/disable verified in UI, rendered price string not separately asserted. Actual cart/parent metadata, ordinary add/update paths, legacy table textile purchase, order metadata and stock transition remain pending. Order/stock transition requires safe checkout route and separate permission if destructive. No payment, production or 1C interaction. No defect fix requested from executor at this stage.
+No cart mutation or checkout in phase 1. No direct server hash readback by QA; source identity based on executor handoff. No external asset or real mobile device coverage. Prices verified in quote response; note stock/availability and buy enable/disable verified in UI, rendered price string not separately asserted. Phase 1 did not cover cart/parent metadata or ordinary add/update paths; see phase 2 below. Legacy table textile purchase, order metadata and stock transition remain pending. Order/stock transition requires safe checkout route and separate permission if destructive. No payment, production or 1C interaction. No defect fix requested from executor at this stage.
+
+## Phase 2 — actual mixed cart run (2026-12-12)
+CART_TEST_COMMIT=139f93b6db08c9d3e5b54a95d5ceb6af66e57f27
+CART_TEST_BLOB=55a7125f21411c99b83c2d1a9ef5a76080d68dbc
+LIVE_CART=17/17 PASS
+CLEANUP=PASS
+Baseline 3 nonpilot lines, 4 units. Initial attempt stopped safely because cart not empty; revised test preserves existing lines, rejects preexisting pilot items. Intermediate subtotal false failure fixed by HTML entity decoding in QA only. Final actual console:
+C01 UI add velvet PASS (5900)
+C02 repeated add PASS (3 units, 17700)
+C03 repeated overstock PASS
+C04 zero velvet PASS
+C05 zero tulle PASS
+C06 invalid quantity zero PASS
+C07 invalid quantity fractional PASS
+C08 legacy add tulle PASS (2 units, 4800)
+C09 legacy overstock PASS
+C10 legacy zero stock PASS
+C11 mixed cart PASS
+C12 update to exact stock PASS (5 units, 29500)
+C13 update overstock PASS
+C14 update fractional PASS
+C15 reduce quantity PASS (1 unit, 5900)
+C16 separate shade PASS (6100)
+C17 physical stocks unchanged PASS
+QA_CART_CLEANUP PASS (original keys, parent/variation IDs, quantities, attributes, prices, subtotals, count and formatted total restored).
+COMMERCE_CART_SUMMARY 17 / 17 EXPECTED 17
+
+Combined new checks 38/38; baseline separate 11/11. No confirmed material site defects in tested scope. Existing table textiles preserved in mixed cart; fresh purchase of table textiles not yet exercised. Cart mutation limited to pilot items 1039/1041/1044 plus rejected attempts for zero-stock pilot IDs. No order created, no stock reduction, no payment. No defect fix requested.
+
+## Executor request — final safe order test
+Please provide in work/commerce-01 a precise reviewed route to test a real staging WooCommerce order for one pilot variation without payment, actual delivery, email, webhooks or external integrations. Identify current checkout code, installed gateway and notification/integration hooks, order metadata readback and native stock transition/restoration method. A cart available decrease is not stock reduction. If safe isolation cannot be guaranteed, report HOLD and identify the blocker. Do not change production or trigger an order merely in response to this request. Owner authorization for destructive operations remains separate.
