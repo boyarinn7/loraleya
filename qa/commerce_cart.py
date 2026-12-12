@@ -2,6 +2,7 @@
 No checkout, stock writes, orders, payment, or external requests.
 """
 import json
+from html import unescape
 import sys
 import re
 from decimal import Decimal
@@ -93,7 +94,11 @@ def main():
             require(Decimal(str(x['price_raw']))==row[6],'cart price')
             require(x['variation'].get('attribute_llready_shade')==shades[vid],'cart shade')
             require(tuple(map(int,re.findall(r'\d+',x['variation'].get('attribute_llready_size',''))))==row[5],'cart size')
-            require(price_number(re.sub('<[^>]+>','',x['subtotal']))==row[6]*qty,'line subtotal')
+            subtotal_text=unescape(re.sub('<[^>]+>','',x['subtotal']))
+            actual=price_number(subtotal_text)
+            expected=row[6]*qty
+            print('QA_LINE_SUBTOTAL',vid,'QTY',qty,'ACTUAL',str(actual),'EXPECTED',expected,flush=True)
+            require(actual==expected,'line subtotal actual='+str(actual)+' expected='+str(expected))
             require(c['cart_count']==sum(y['quantity'] for y in c['items']),'cart count')
             q=quote(vid); require(q['stock']==row[7] and q['available']==row[7]-qty,'physical stock and available')
             return x['cart_key']
