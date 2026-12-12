@@ -76,3 +76,13 @@ TOTAL_SCOPED=51/51 (baseline 11 + new 21 + cart 17 + textile 2)
 DEFECTS_CONFIRMED=0_IN_TESTED_SCOPE
 ORDER_STOCK_QA=HOLD_UNVERIFIED_EXTERNAL_EFFECTS
 No browser access to Owner's WP admin/file manager from QA chat; Acer saved credentials are local and not exported. Need current checkout-workflow.php and relevant integration sources plus read-only active plugin/hook inventory as requested in ORDER-QA.md. No live order or stock mutation authorized by this protocol. Prefer existing authorized file manager for source acquisition, then evaluate isolation. No intermediate GA report.
+
+## Phase 4 — staging diagnostic (Owner supplied, 2026-12-12)
+STAGING_ADMIN_CHECK=PASS
+MODULE_SHA256=cfd940db68ada06cdd0da4705e9d97f79cb299e96fc79fae3b868c2070d725c8 (matches executor manifest)
+FUNCTIONS_SHA256=3ca04447b9d9545d9517c8361299fef8a5bd774f84fc70625a9451deded3f69b (matches manifest)
+PHP=8.3.37 WP=7.1.3 WC=11.2.1 (as reported)
+Active integrations: fivepost 1.0.10, yookassa 2.17.3, wp-mail-smtp 4.9.0. Saved yookassa_epl enabled; runtime availability not established. Enabled WC webhook rows=0; not proof of no other outbound calls. Manage stock yes, holds 60 minutes, HPOS enabled.
+Relevant bootstrap callbacks: Fivepost checkout validation/create_order/update_review and Store API checkout hooks; checkout-workflow.php manager gateway process_payment at 454, update_status at 461, release_stock at 469, gateway filter at 494, early-stock reduction filter at 518; WC reserve on checkout_order_created, reduction on processing/completed/payment_complete, restoration on cancelled/failed/pending; YooKassaSecondReceipt callback on processing; transactional emails and SMTP queue; individual-delivery status synchronization. No assumption about callback conditional branches from static map.
+Current checkout-workflow.php SHA256=d907c1b4cef08c1b3dda41c1d2d550c7d925c232a6da036d577d06989e43f31a; individual-delivery-payment.php=6dbdec7a4aafa01001d4e324dc0a541f7c377ad21a936fb33654a93a4ca68a59; yookassa-individual-marking.php=3582922dd1380442c4ea23d3d7affd74c8a486ec7e1a27be8c8b82dbe1077fc0. Diagnostic reports names/lines/hashes only, not function bodies. Bootstrap hook snapshot not full checkout/admin lifecycle. HTTP/mail blocks scoped to diagnostic request and do not cover direct transports or later scheduled tasks.
+ORDER_STOCK_QA=HOLD_UNVERIFIED_EXTERNAL_EFFECTS. Next obtain checkout-workflow.php actual source (especially lines 339–561) and relevant integration callback bodies for review; do not export credentials. No actual order or stock mutation. Diagnostic file lora-checkout-qa-inspect.php uploaded by Owner; remove when diagnostics finished with Owner action. No intermediate GA report.
