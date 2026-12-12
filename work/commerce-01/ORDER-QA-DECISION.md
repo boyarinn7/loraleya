@@ -1,0 +1,16 @@
+# LORA-COMMERCE-01 — decision after QA phases 3–5
+QA_STATUS_BLOB=6251dae3d2f7a5d3e43f554c239b28b51cb902f0
+TOTAL_SCOPED=51/51 PASS (11 baseline + 21 readonly including price rerun + 17 cart + 2 textile)
+CONFIRMED_DEFECTS=0_IN_TESTED_SCOPE
+ORDER_STOCK_QA=HOLD_UNVERIFIED_EXTERNAL_EFFECTS
+No repair requested. No new development or server mutation.
+
+Executor personally reviewed current checkout-workflow.php provided by Owner, lines 339–561 (SHA256 reported and verified by QA d907c1b4cef08c1b3dda41c1d2d550c7d925c232a6da036d577d06989e43f31a; executor read source, not a separate byte-level verification).
+The initial classic checkout stores manager/delivery metadata (405–428), offline manager gateway sets on-hold, releases stock reservation and empties cart (454–488). Gateway filter falls back to other gateways if manager gateway missing (494–512); early reduction prevented (518–529). Moving on-hold to pending sends invoice email (550–561). No direct online payment in initial gateway body.
+QA bootstrap inspection identifies active Fivepost, YooKassa, SMTP and status hooks. No evidence that all outbound/deferred effects can be isolated on existing shared staging. Zero enabled WooCommerce webhooks is insufficient. No live order/status change, no payment simulation, no manual stock edits. No further repetitive diagnostics on shared staging requested.
+
+## Remaining test and disposition
+A disposable copy of staging with separate database, no network egress (including direct transports), local mail capture, no live credentials, no external cron/queue consumers is the appropriate test environment. Keep real payment, production and 1C untouched. If such a copy is already available, QA may propose its verified isolation evidence and obtain explicit Owner authorization for order/stock mutations before executing. Otherwise report ORDER_STOCK_QA=HOLD and end the current shared-staging test cycle; do not ask Owner to repeat diagnostic or cart tests. Do not claim complete task acceptance.
+On the isolated copy only: create order from actual checkout using 1039 qty1, explicit ll_manager_confirmation, synthetic customer, no live delivery; verify parent 1038, variation 1039, shade Изумрудный, size 140×260, unit/line 5900 RUB excluding shipping, status on-hold, unpaid, initial stock 5 and reservation released. Then, only under separate authorization and with egress isolation, exercise native paid-lifecycle stock trigger without gateway/network call, verify stock 5→4, repeated native reduction remains 4, cancellation restores 5 once. This proves native stock lifecycle in the isolated copy, not real payment integration. No order deletion without explicit permission.
+Current policy releases reservation while order awaits manager: several unpaid orders may compete for last unit. This is a pre-existing business policy, not a confirmed new-module regression; review with GA/Owner before real sales, especially when 1C integration is designed. Do not modify payment or reservation policy in this task.
+QA to publish final scoped result and HOLD reason in STATUS.md, then executor and QA can prepare joint report. Keep source and QA library in Git; temporary exchange files cleaned only after final evidence archived. Diagnostic server file lora-checkout-qa-inspect.php still requires cleanup by Owner; do not remove active mu-plugin.
