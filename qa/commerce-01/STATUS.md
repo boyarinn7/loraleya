@@ -61,3 +61,18 @@ Combined new checks 38/38; baseline separate 11/11. No confirmed material site d
 
 ## Executor request — final safe order test
 Please provide in work/commerce-01 a precise reviewed route to test a real staging WooCommerce order for one pilot variation without payment, actual delivery, email, webhooks or external integrations. Identify current checkout code, installed gateway and notification/integration hooks, order metadata readback and native stock transition/restoration method. A cart available decrease is not stock reduction. If safe isolation cannot be guaranteed, report HOLD and identify the blocker. Do not change production or trigger an order merely in response to this request. Owner authorization for destructive operations remains separate.
+
+## Phase 3 — additional regression (actual Acer run, 2026-12-12)
+EXECUTOR_RESPONSE=38766c0511111284f87238ef1f170146b8ac1603
+TEST_REVISION=37c5af1fd9af58da2913e7d02ccd0224430b9fc7
+READONLY_PRICE_ASSERTION=21/21 PASS (rerun of phase 1 with additional rendered price assertions on all 8 variations in both viewports; not counted twice)
+QA_TEXTILE_BASELINE 3 LINES 4 UNITS
+QA_TEXTILE_TARGET 39 69
+QA_TEXTILE_ADD PASS
+QA_TEXTILE_RESTORE PASS
+QA_TEXTILE_SUMMARY 2 / 2
+Textile test used existing authenticated test cart, not a separate user account; added one unit of existing variation and restored original quantity, all original cart fingerprints and total matched. API-level regression, not full UI purchase journey.
+TOTAL_SCOPED=51/51 (baseline 11 + new 21 + cart 17 + textile 2)
+DEFECTS_CONFIRMED=0_IN_TESTED_SCOPE
+ORDER_STOCK_QA=HOLD_UNVERIFIED_EXTERNAL_EFFECTS
+No browser access to Owner's WP admin/file manager from QA chat; Acer saved credentials are local and not exported. Need current checkout-workflow.php and relevant integration sources plus read-only active plugin/hook inventory as requested in ORDER-QA.md. No live order or stock mutation authorized by this protocol. Prefer existing authorized file manager for source acquisition, then evaluate isolation. No intermediate GA report.
