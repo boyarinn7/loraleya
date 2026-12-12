@@ -1,4 +1,4 @@
-"""Phase 2: pilot cart only. Refuses nonempty cart, restores only lines created here.
+"""Phase 2: pilot cart only. Preserves preexisting nonpilot lines, restores only pilot lines created here.
 No checkout, stock writes, orders, payment, or external requests.
 """
 import json
@@ -14,6 +14,9 @@ def main():
     if not vault.get('state'): print('QA_BLOCKED SAVED_WP_SESSION_REQUIRED'); return 2
     results=[]
     owned={}
+    baseline={}
+    baseline_count=0
+    baseline_total=None
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True)
         ctx=browser.new_context(http_credentials={'username':vault['username'],'password':vault['password'],'origin':ORIGIN},
@@ -68,10 +71,17 @@ def main():
             return ok(call('loraleya_get_cart'))
         def snapshot():
             c=cart(); return sorted((x['cart_key'],x['product_id'],x['variation_id'],x['quantity']) for x in c['items'])
+        def fingerprint(x):
+            return (x['product_id'],x['variation_id'],x['quantity'],str(x['price_raw']),x['subtotal'],json.dumps(x['variation'],sort_keys=True,ensure_ascii=False))
+        def preserve(c):
+            current={x['cart_key']:fingerprint(x) for x in c['items'] if x['cart_key'] in baseline}
+            require(current==baseline,'preexisting cart changed')
+            require(all(x['cart_key'] in baseline or (x['variation_id'] in IDS and x['product_id'] in (1038,1043)) for x in c['items']),'unexpected new nonpilot line')
         def remember(vid):
             c=cart()
+            preserve(c)
             for x in c['items']:
-                if x['variation_id']==vid: owned[x['cart_key']]=vid
+                if x['variation_id']==vid and x['cart_key'] not in baseline and x['product_id']==next(r[0] for r in MATRIX if r[1]==vid): owned[x['cart_key']]=vid
             return c
         def quote(vid):
             return ok(call('lora_ready_quote',variation_id=vid))['quote']
@@ -98,7 +108,7 @@ def main():
         def unchanged(fn,status):
             before=snapshot(); rejected(fn(),status); require(snapshot()==before,'rejected request changed cart')
         def check(name,fn):
-            try: fn(); results.append(True); print(name,'PASS',flush=True)
+            try: fn(); preserve(cart()); results.append(True); print(name,'PASS',flush=True)
             except AssertionError as e: results.append(False); print(name,'FAIL',str(e)[:160],flush=True); raise
             except Exception as e: results.append(False); print(name,'NOT_PASS',type(e).__name__,flush=True); raise
         def cleanup():
@@ -106,9 +116,11 @@ def main():
             for key,vid in list(owned.items()):
                 c=cart(); rows=[x for x in c['items'] if x['cart_key']==key]
                 if not rows: continue
-                require(len(rows)==1 and rows[0]['variation_id']==vid,'cleanup identity')
+                require(key not in baseline and len(rows)==1 and rows[0]['variation_id']==vid and rows[0]['product_id']==next(r[0] for r in MATRIX if r[1]==vid),'cleanup identity')
                 ok(update(key,0))
-            require(not cart()['items'],'cart not empty after cleanup')
+            final=cart(); preserve(final)
+            require({x['cart_key']:fingerprint(x) for x in final['items']}==baseline,'baseline not restored')
+            require(final['cart_count']==baseline_count and final['cart_total']==baseline_total,'baseline count or total not restored')
             print('QA_CART_CLEANUP PASS',flush=True)
         started=False
         cleanup_ok=False
@@ -121,10 +133,14 @@ def main():
             legacy=page.evaluate('window.loraleya && window.loraleya.nonce')
             require(page.evaluate('window.loraleya && window.loraleya.ajax_url')==AJAX,'legacy endpoint')
             shades={x['id']:x['shade'] for x in cfg['rows']}
-            require(not cart()['items'],'PREEXISTING_CART_STOP')
+            initial=cart()
+            require(not any(x['variation_id'] in IDS or x['product_id'] in (1038,1043) for x in initial['items']),'PREEXISTING_PILOT_STOP')
+            baseline={x['cart_key']:fingerprint(x) for x in initial['items']}
+            baseline_count=initial['cart_count']; baseline_total=initial['cart_total']
+            print('QA_BASELINE_CART',len(baseline),'LINES',baseline_count,'UNITS',flush=True)
             for row in MATRIX:
                 q=quote(row[1]); require(q['stock']==row[7] and q['available']==row[7],'baseline stock/holds changed')
-            print('QA_CART_EMPTY_AND_STOCK_PASS',flush=True)
+            print('QA_CART_BASELINE_AND_STOCK_PASS',flush=True)
             started=True
             def ui_add():
                 page.locator('[data-ll05-open="velvet"]').first.click()
@@ -154,7 +170,7 @@ def main():
             check('C08 legacy add tulle',lambda:(ok(add(1044,2,True)),line(1044,2)))
             check('C09 legacy overstock',lambda:unchanged(lambda:add(1044,5,True),409))
             check('C10 legacy zero stock',lambda:unchanged(lambda:add(1045,1,True),409))
-            check('C11 mixed cart',lambda:require(cart()['cart_count']==5 and len(cart()['items'])==2,'mixed cart count'))
+            check('C11 mixed cart',lambda:require(cart()['cart_count']==baseline_count+5 and len(cart()['items'])==len(baseline)+2,'mixed cart count'))
             key=line(1039,3)
             check('C12 update to exact stock',lambda:(ok(update(key,5)),line(1039,5)))
             check('C13 update overstock',lambda:unchanged(lambda:update(key,6),409))
@@ -167,9 +183,9 @@ def main():
         finally:
             if started:
                 try:
-                    # Recover only known pilot lines from this initially empty cart, even after timeout.
+                    # Recover only new pilot lines, never baseline keys, even after timeout.
                     for x in cart()['items']:
-                        if x['variation_id'] in IDS and x['product_id'] in (1038,1043): owned[x['cart_key']]=x['variation_id']
+                        if x['cart_key'] not in baseline and x['variation_id'] in IDS and x['product_id']==next(r[0] for r in MATRIX if r[1]==x['variation_id']): owned[x['cart_key']]=x['variation_id']
                     cleanup(); cleanup_ok=True
                 except Exception as e: print('QA_CART_CLEANUP HOLD',type(e).__name__,flush=True)
             ctx.unroute_all(behavior='wait')
