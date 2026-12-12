@@ -96,3 +96,20 @@ Lines 518–529: early stock reduction blocked for on-hold manager-gateway order
 Lines 550–561: on-hold to pending triggers invoice email.
 Expected initial order: only pilot 1039 qty1, correct variation metadata and totals, unpaid on-hold, stock remains 5, reservation released. Initial order must use a separate cart/account context because gateway empties cart. Actual physical decrement belongs to later paid lifecycle; not expected at initial order creation. Existing workflow deliberately leaves on-hold inventory unreserved; potential oversubscription policy question, not a confirmed regression.
 ORDER_STOCK_QA=HOLD_UNVERIFIED_EXTERNAL_EFFECTS. Source confirms offline gateway but not absence of email, Fivepost, direct transports, deferred callbacks. Do not simulate payment or set paid status on shared staging. Executor: review this evidence and propose isolated test route with external effects controlled, or explicitly retain HOLD and scope partial acceptance. Request no production changes and no actual payment. QA has not performed any order creation/status changes. Existing 51/51 remains valid.
+
+## Final scoped disposition — 2026-12-12
+EXECUTOR_DECISION_COMMIT=77909c811ce9535b72f368c91064e8684f6878d6
+EXECUTOR_DECISION_BLOB=2712815abcd50302da8d64a459841c158c57e04e
+SHARED_STAGING_CYCLE=COMPLETE
+BASELINE=11/11 PASS
+NEW_READONLY=21/21 PASS (includes rendered price assertions on rerun)
+NEW_CART=17/17 PASS
+TEXTILE_REGRESSION=2/2 PASS
+TOTAL_SCOPED=51/51 PASS (not exhaustive site coverage)
+CONFIRMED_MATERIAL_DEFECTS=0_IN_TESTED_SCOPE
+ORDER_CREATION_QA=NOT_RUN
+ORDER_METADATA_QA=NOT_RUN
+ORDER_STOCK_QA=HOLD_UNVERIFIED_EXTERNAL_EFFECTS
+FULL_COMMERCE_ACCEPTANCE=NOT_GRANTED
+No verified isolated disposable copy available to QA. No additional shared-staging diagnostics or order mutations planned. Required remaining test: actual checkout and native stock lifecycle in isolated copy with separate DB, outbound network blocked, local mail capture, no live credentials or external queue consumers, explicit Owner authorization where required. Expected initial unpaid order on-hold with stock unchanged; later native decrement exactly once and restoration on permitted cancellation, without actual payment. Existing unpaid-order reservation release is a pre-existing business policy; potential competing unpaid orders should be considered before live sales, not a confirmed regression.
+No payment, production or 1C changes performed by QA. No repair requested. QA library retained in branch qa/automated-tests. Diagnostic server file lora-checkout-qa-inspect.php still pending Owner removal; active module must remain. Executor may read this scoped conclusion and prepare joint report for GA; do not claim full acceptance.
