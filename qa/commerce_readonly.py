@@ -167,6 +167,7 @@ def main():
                                     j=response.json(); require(j.get('success') is True,'UI quote success')
                                     q=j['data']['quote']; check_quote(q,row)
                                     note=page.locator('#ll05-buy-note')
+                                    expect(note).to_contain_text(q['price']+' за шт.')
                                     expect(note).to_contain_text('Остаток: '+str(row[7])+' шт.')
                                     expect(note).to_contain_text('Доступно для добавления: '+str(q['available'])+' шт.')
                                     buy=page.locator('#ll05-dialog .ll05-buy')
