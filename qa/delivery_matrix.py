@@ -12,9 +12,12 @@ UUID='3165b19c-112d-4d04-bc44-98547185f144'
 def main():
     v=credentials()
     with sync_playwright() as pw:
-        browser=pw.chromium.launch(headless=False)
+        print('QA_STAGE BROWSER_LAUNCH',flush=True)
+        browser=pw.chromium.launch(headless=False,timeout=60000)
         ctx=browser.new_context(http_credentials={'username':v['username'],'password':v['password'],'origin':ORIGIN},storage_state=None if '--guest' in sys.argv else v.get('state'),service_workers='block',viewport={'width':390,'height':844} if '--mobile' in sys.argv else {'width':1366,'height':900},is_mobile='--mobile' in sys.argv,has_touch='--mobile' in sys.argv)
+        print('QA_STAGE CONTEXT_CREATED',flush=True)
         page=ctx.new_page()
+        print('QA_STAGE PAGE_CREATED',flush=True)
         events=[]; blocked=set(); errors=[]; checkout=set(); state={'nonce':None}; http_errors=[]
         def log(*a): print(*a,flush=True)
         def fields(req):
@@ -110,9 +113,11 @@ def main():
         page.on('response',lambda r:(http_errors.append(r.status),log('HTTP_ERROR',r.status,urlsplit(r.url).hostname,urlsplit(r.url).path)) if r.status>=400 else None)
         page.on('pageerror',lambda e:(errors.append(type(e).__name__),log('JS_ERROR',type(e).__name__)))
         try:
-            r=page.goto(BASE,wait_until='domcontentloaded',timeout=90000)
+            stage='HOME_NAVIGATION'; log('QA_STAGE',stage)
+            r=page.goto(BASE,wait_until='commit',timeout=90000)
             require(r and r.status==200 and page.url==BASE,'staging access')
-            page.wait_for_function('window.loraleya && window.loraleya.nonce',timeout=20000)
+            stage='HOME_JS'; log('QA_STAGE',stage,'HTTP',r.status)
+            page.wait_for_function('window.loraleya && window.loraleya.nonce',timeout=60000)
             cfg=page.evaluate('window.loraleya || {}')
             require(cfg.get('ajax_url')==AJAX,'AJAX endpoint')
             nonce=cfg.get('nonce',''); require(re.fullmatch('[A-Za-z0-9]{1,64}',nonce),'nonce')
@@ -122,9 +127,11 @@ def main():
                     require(r.status==200,'cart HTTP'); j=r.json(); require(j.get('success') is True,'cart response'); return j['data']
                 finally:r.dispose()
             state['nonce']=nonce
+            stage='CART_READ'; log('QA_STAGE',stage)
             c=cart()
             if '--guest' in sys.argv:
                 require(not c['items'],'fresh guest cart not empty')
+                stage='GUEST_FIXTURE'; log('QA_STAGE',stage)
                 r=ctx.request.post(AJAX,form={'action':'loraleya_add_to_cart','nonce':nonce,'product_id':'39','variation_id':'418','quantity':'1'},max_redirects=0,timeout=30000)
                 try: require(r.status==200 and r.json().get('success') is True,'guest fixture rejected')
                 finally:r.dispose()
@@ -136,8 +143,11 @@ def main():
             # Exact checkout path independently confirmed by Owner screenshot.
             href=BASE+'checkout/'
             checkout.add(href)
-            page.goto(href,wait_until='domcontentloaded',timeout=90000)
-            page.locator('form.checkout').wait_for(timeout=20000)
+            stage='CHECKOUT_NAVIGATION'; log('QA_STAGE',stage)
+            page.goto(href,wait_until='commit',timeout=90000)
+            stage='CHECKOUT_FORM'; log('QA_STAGE',stage)
+            page.locator('form.checkout').wait_for(timeout=60000)
+            stage='INTERACTIVE'; log('QA_STAGE',stage)
             page.evaluate("""()=>{document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation()},true);document.addEventListener('click',e=>{if(e.target.closest('#place_order')){e.preventDefault();e.stopImmediatePropagation()}},true)}""")
             def inspect():
                 return page.evaluate("""()=>{const fields=['ll_privacy_consent','ll_offer_consent'].map(k=>{const e=document.getElementById(k);return {id:k,present:!!e,checked:!!e?.checked,links:Array.from(e?.closest('p')?.querySelectorAll('a')||[]).map(a=>({href:a.href,text:a.textContent.trim()}))}});const t=document.querySelector('.woocommerce-checkout-review-order-table');return {fields,shipping:Array.from(document.querySelectorAll('input[name^=shipping_method]:checked')).map(e=>e.value),total:t?.querySelector('.order-total')?.innerText||'',subtotal:t?.querySelector('.cart-subtotal')?.innerText||'',delivery:document.querySelector('.ll-delivery-tariff')?.innerText||'',labels:Array.from(document.querySelectorAll('input[name^=shipping_method]')).map(e=>e.closest('li')?.innerText||''),point:document.querySelector('[name=fivepost_point_id]')?.value||'',zone:document.querySelector('[name=fivepost_point_zone]')?.value||'',notices:Array.from(document.querySelectorAll('.woocommerce-error,.woocommerce-message')).map(e=>e.innerText).filter(t=>/достав|ПВЗ|согласи|оферт/i.test(t)).map(t=>t.slice(0,200)),overflow:document.documentElement.scrollWidth>innerWidth}}""")
@@ -151,7 +161,15 @@ def main():
                         log('CHECKOUT_UI',json.dumps(sample,ensure_ascii=False)); previous=sample
                 except Exception: break
             log('SUMMARY','AJAX',len(events),'JS_ERRORS',len(errors),'BLOCKED',len(blocked),'MATCH_UUID_ZONE',any(x['uuid']==UUID and x['zone']=='3' for x in events))
-        except Exception as e: log('QA_STOP',type(e).__name__,str(e)[:120] if isinstance(e,AssertionError) else '')
+        except Exception as e:
+            log('QA_STOP',stage,type(e).__name__,str(e)[:120] if isinstance(e,AssertionError) else '')
+            if not page.is_closed():
+                log('QA_PAGE',urlsplit(page.url).hostname,urlsplit(page.url).path)
+                log('QA_PAGE_STATE',page.evaluate('document.readyState'))
+                log('QA_INSPECT: browser remains open; close it when finished.')
+                while not page.is_closed():
+                    try:page.wait_for_timeout(500)
+                    except Exception:break
         finally:
             try:ctx.close()
             except Exception:pass
