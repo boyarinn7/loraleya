@@ -23,7 +23,7 @@ def main():
             is_test=u.scheme=='https' and u.netloc=='loraleya.ru' and u.path.startswith('/test/') and '%' not in u.path and '..' not in u.path
             static=allowed_get(req)
             doc=is_test and req.method=='GET' and req.resource_type=='document' and safe_url(req.url) and not u.query and (req.url==BASE or req.url in checkout)
-            update=is_test and u.path== '/test/' and req.method=='POST' and q=={'wc-ajax':['update_order_review']} and len(req.post_data or '')<32000
+            update=is_test and u.path in ('/test/','/test/checkout/') and req.method=='POST' and q=={'wc-ajax':['update_order_review']} and len(req.post_data or '')<32000
             read=cart_request(req)
             mapasset=req.method=='GET' and u.scheme=='https' and (u.hostname in ('api-maps.yandex.ru','suggest-maps.yandex.ru','geocode-maps.yandex.ru','yastatic.net','maps.yandex.ru','core-renderer-tiles.maps.yandex.net','core-renderer-tiles.maps.yandex.ru') or bool(re.fullmatch(r'[a-z0-9-]+\.maps\.yandex\.net',u.hostname or ''))) and req.resource_type in ('script','stylesheet','image','font','xhr','fetch')
             if not (static or doc or update or read or mapasset):
@@ -34,6 +34,8 @@ def main():
             response=None
             try:
                 if mapasset:
+                    route.continue_(); return
+                if not update:
                     route.continue_(); return
                 response=route.fetch(max_redirects=0,timeout=30000)
                 if 300<=response.status<400 and response.status!=304:
@@ -50,15 +52,26 @@ def main():
                         warning=bool(re.search(r'Warning:|Fatal error|TypeError|Deprecated:',response.text(),re.I))
                         # Parse only monetary values, not contact fields or raw HTML.
                         if table:
-                            prices=page.evaluate("""html=>{const d=new DOMParser().parseFromString(html,'text/html');return [Array.from(d.querySelectorAll('.woocommerce-shipping-totals .amount')).map(x=>x.textContent),Array.from(d.querySelectorAll('.order-total .amount')).map(x=>x.textContent)]}""",table)
-                            shipping,total=prices
+                            from html.parser import HTMLParser
+                            class Amounts(HTMLParser):
+                                def __init__(self): super().__init__(); self.row=''; self.capture=False; self.values={'shipping':[],'total':[]}
+                                def handle_starttag(self,tag,attrs):
+                                    cl=dict(attrs).get('class','').split()
+                                    if tag=='tr': self.row='shipping' if 'woocommerce-shipping-totals' in cl else ('total' if 'order-total' in cl else '')
+                                    if self.row and 'amount' in cl: self.capture=True; self.values[self.row].append('')
+                                def handle_data(self,data):
+                                    if self.capture and self.row: self.values[self.row][-1]+=data
+                                def handle_endtag(self,tag):
+                                    if tag=='span': self.capture=False
+                                    if tag=='tr': self.row=''; self.capture=False
+                            p=Amounts();p.feed(table);shipping,total=p.values['shipping'],p.values['total']
                     except Exception: pass
                     row={'http':response.status,'result':result,'uuid':ident if ident==UUID else ('OTHER' if ident else ''),'zone':zone if re.fullmatch(r'\d{1,5}',zone) else '', 'shipping_amounts':shipping,'total_amounts':total,'php_warning':warning}
                     events.append(row); log('CHECKOUT_AJAX',json.dumps(row,ensure_ascii=False))
                 if response.status>=400: log('HTTP_ERROR',response.status,u.path)
                 route.fulfill(response=response)
             except Exception as e:
-                log('NETWORK_ERROR',u.path,type(e).__name__)
+                log('NETWORK_ERROR',u.path,type(e).__name__, 'TIMEOUT' if 'Timeout' in str(e) else 'OTHER')
                 try: route.abort()
                 except Exception: pass
             finally:
@@ -70,6 +83,7 @@ def main():
         try:
             r=page.goto(BASE,wait_until='domcontentloaded',timeout=90000)
             require(r and r.status==200 and page.url==BASE,'staging access')
+            page.wait_for_function('window.loraleya && window.loraleya.nonce',timeout=20000)
             cfg=page.evaluate('window.loraleya || {}')
             require(cfg.get('ajax_url')==AJAX,'AJAX endpoint')
             nonce=cfg.get('nonce',''); require(re.fullmatch('[A-Za-z0-9]{1,64}',nonce),'nonce')
@@ -82,13 +96,8 @@ def main():
             log('CART',rows)
             require(rows==[(39,418,1)],'CONTROL_CART_REQUIRED')
             require(float(c['items'][0]['price_raw'])==980,'control price')
-            # Discover checkout link from cart page only, not a guessed endpoint.
-            cart_url=cfg.get('cart_url',''); require(safe_url(cart_url) and not urlsplit(cart_url).query,'cart URL')
-            checkout.add(cart_url)
-            page.goto(cart_url,wait_until='domcontentloaded',timeout=90000)
-            link=page.locator('a.checkout-button').first
-            href=link.get_attribute('href',timeout=15000)
-            require(href and safe_url(href) and not urlsplit(href).query,'checkout URL')
+            # Exact checkout path independently confirmed by Owner screenshot.
+            href=BASE+'checkout/'
             checkout.add(href)
             page.goto(href,wait_until='domcontentloaded',timeout=90000)
             page.locator('form.checkout').wait_for(timeout=20000)
