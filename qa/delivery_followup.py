@@ -48,6 +48,17 @@ def public_get(api,url,base):
     finally:
         if response is not None:response.dispose()
 
+def catalog_audit(api,base):
+    home=public_get(api,base,base)
+    if not home:
+        print('CATALOG_LINK HOLD',base,flush=True);return
+    urls={urljoin(base,h) for h,t in home.links if ' '.join(t.lower().split())=='каталог'}
+    if not urls: print('CATALOG_LINK NOT_FOUND',base,flush=True)
+    for url in sorted(urls):
+        print('CATALOG_MENU_TARGET',urlsplit(url).path,flush=True)
+        p=public_get(api,url,base)
+        print('CATALOG_TARGET',urlsplit(url).path,'PASS_HTTP_PAGE' if p and not p.password else 'HOLD',flush=True)
+
 def legal_audit(api,base,explicit=None):
     print('LEGAL_SCOPE',base,flush=True)
     home=public_get(api,base,base)
@@ -81,20 +92,24 @@ def legal_audit(api,base,explicit=None):
 UUID='3165b19c-112d-4d04-bc44-98547185f144'
 def main():
     v=credentials()
+    search_only='--search-only' in sys.argv
     require('--guest' not in sys.argv,'followup uses authenticated test session; guest probe is separate')
     with sync_playwright() as pw:
         print('QA_STAGE PUBLIC_COMPARISON',flush=True)
         public=pw.request.new_context()
-        try:legal_audit(public,ORIGIN+'/')
-        finally:public.dispose()
-        guest=pw.request.new_context(http_credentials={'username':v['username'],'password':v['password'],'origin':ORIGIN})
         try:
-            g=public_get(guest,BASE,BASE)
-            print('GUEST_ACCESS_PROBE','AUTH_FORM' if g and g.password else ('PUBLIC_HTML_ONLY' if g else 'HOLD'),'NO_WP_SESSION',flush=True)
-        finally:guest.dispose()
+            if search_only:catalog_audit(public,ORIGIN+'/')
+            else:legal_audit(public,ORIGIN+'/')
+        finally:public.dispose()
+        if not search_only:
+            guest=pw.request.new_context(http_credentials={'username':v['username'],'password':v['password'],'origin':ORIGIN})
+            try:
+                g=public_get(guest,BASE,BASE)
+                print('GUEST_ACCESS_PROBE','AUTH_FORM' if g and g.password else ('PUBLIC_HTML_ONLY' if g else 'HOLD'),'NO_WP_SESSION',flush=True)
+            finally:guest.dispose()
         print('QA_STAGE BROWSER_LAUNCH',flush=True)
         browser=pw.chromium.launch(headless=False,timeout=60000)
-        ctx=browser.new_context(http_credentials={'username':v['username'],'password':v['password'],'origin':ORIGIN},storage_state=v.get('state'),service_workers='block',viewport={'width':390,'height':844},is_mobile=True,has_touch=True)
+        ctx=browser.new_context(http_credentials={'username':v['username'],'password':v['password'],'origin':ORIGIN},storage_state=v.get('state'),service_workers='block',viewport={'width':1366,'height':900} if search_only else {'width':390,'height':844},is_mobile=not search_only,has_touch=not search_only)
         print('QA_STAGE CONTEXT_CREATED',flush=True)
         page=ctx.new_page()
         print('QA_STAGE PAGE_CREATED',flush=True)
@@ -191,6 +206,12 @@ def main():
                     except Exception: pass
         ctx.route('**/*',guard); ctx.route_web_socket('**/*',lambda ws:ws.close())
         page.on('response',lambda r:(http_errors.append(r.status),log('HTTP_ERROR',r.status,urlsplit(r.url).hostname,urlsplit(r.url).path)) if r.status>=400 else None)
+        if search_only:
+            def map_response(r):
+                u=urlsplit(r.url)
+                if u.hostname and ('yandex' in u.hostname) and r.request.resource_type in ('xhr','fetch','script'):
+                    log('MAP_EXTERNAL_HTTP',r.status,u.hostname,r.request.resource_type)
+            page.on('response',map_response)
         page.on('pageerror',lambda e:(errors.append(type(e).__name__),log('JS_ERROR',type(e).__name__)))
         try:
             stage='HOME_NAVIGATION'; log('QA_STAGE',stage)
@@ -226,7 +247,7 @@ def main():
             subtotal=sum((Decimal(str(x['price_raw']))*x['quantity'] for x in c['items']),Decimal('0'))
             log('CART_LINES',json.dumps([{'product':x['product_id'],'variation':x['variation_id'],'qty':x['quantity'],'unit_price':str(x['price_raw'])} for x in c['items']]))
             log('CART_ITEMS_TOTAL',str(subtotal),'EXPECTED_MOSCOW_MO',str(subtotal),'EXPECTED_OTHER_REGIONS',str(subtotal+Decimal('250')))
-            log('CART_PRESERVE_MODE','temporary exact fixture mutations with finally restoration')
+            log('CART_PRESERVE_MODE','read only cart' if search_only else 'temporary exact fixture mutations with finally restoration')
             # Exact checkout path independently confirmed by Owner screenshot.
             href=BASE+'checkout/'
             checkout.add(href)
@@ -238,6 +259,27 @@ def main():
             page.evaluate("""()=>{document.addEventListener('submit',e=>{e.preventDefault();e.stopImmediatePropagation()},true);document.addEventListener('click',e=>{if(e.target.closest('#place_order')){e.preventDefault();e.stopImmediatePropagation()}},true)}""")
             def inspect():
                 return page.evaluate("""()=>{const fields=['ll_privacy_consent','ll_offer_consent'].map(k=>{const e=document.getElementById(k);return {id:k,present:!!e,checked:!!e?.checked,links:Array.from(e?.closest('p')?.querySelectorAll('a')||[]).map(a=>({href:a.href,text:a.textContent.trim()}))}});const t=document.querySelector('.woocommerce-checkout-review-order-table');return {fields,shipping:Array.from(document.querySelectorAll('input[name^=shipping_method]:checked')).map(e=>e.value),total:t?.querySelector('.order-total')?.innerText||'',subtotal:t?.querySelector('.cart-subtotal')?.innerText||'',delivery:document.querySelector('.ll-delivery-tariff')?.innerText||'',labels:Array.from(document.querySelectorAll('input[name^=shipping_method]')).map(e=>e.closest('li')?.innerText||''),point:document.querySelector('[name=fivepost_point_id]')?.value||'',zone:document.querySelector('[name=fivepost_point_zone]')?.value||'',notices:Array.from(document.querySelectorAll('.woocommerce-error,.woocommerce-message')).map(e=>e.innerText).filter(t=>/достав|ПВЗ|согласи|оферт/i.test(t)).map(t=>t.slice(0,200)),overflow:document.documentElement.scrollWidth>innerWidth}}""")
+            if search_only:
+                stage='SEARCH_ONLY'
+                catalog_audit(ctx.request,BASE)
+                log('SEARCH_START_UI',json.dumps(inspect(),ensure_ascii=False))
+                log('READY_SEARCH: open the map in Kazan, search for Аделя Кутуя, 16. Do not select or submit an order. Close the browser tab after the result.')
+                previous=None
+                while not page.is_closed():
+                    try:
+                        page.wait_for_timeout(500)
+                        observation=page.evaluate("""()=>{const t=document.body.innerText;const norm=s=>s.toLowerCase().replace(/ё/g,'е');return {target_input:Array.from(document.querySelectorAll('input')).some(e=>e.getClientRects().length&&/аделя\\s+кутуя/i.test(e.value)),service_error:/сервер не смог обработать запрос|ошибка поиска|не удалось выполнить поиск/i.test(t),no_results:/ничего не найдено|по вашему запросу ничего/i.test(t),suggestions:Array.from(document.querySelectorAll('[role=option],[class*=suggest-item],[class*=suggest__item],[class*=search__result]')).filter(e=>e.getClientRects().length&&/аделя\\s+кутуя/i.test(e.innerText)).length}}""")
+                        if observation!=previous:
+                            log('SEARCH_DOM',json.dumps(observation,ensure_ascii=False));previous=observation
+                    except Exception:break
+                log('SEARCH_SUMMARY','AJAX',len(events),'JS_ERRORS',len(errors),'HTTP_ERRORS',len(http_errors),'BLOCKED',len(blocked))
+                if browser.is_connected():
+                    try:
+                        final=cart()
+                        final_fp=sorted((x['cart_key'],x['product_id'],x['variation_id'],x['quantity'],str(x['price_raw'])) for x in final['items'])
+                        log('CART_PRESERVED',final_fp==baseline)
+                    except Exception:log('CART_PRESERVED','UNVERIFIED')
+                return
             stage='LEGAL_MOBILE'
             start=inspect();log('MOBILE_INITIAL',json.dumps(start,ensure_ascii=False))
             legal_audit(ctx.request,BASE,start['fields'])
