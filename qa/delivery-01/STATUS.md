@@ -58,3 +58,36 @@ Mobile emulation 390x844, authorized session, initial basket 39/418 qty1 + 50/71
 - No orders submitted by runner, no 1048 access or mutation, no payment or shipment. Production public GET only; temporary cart changes restricted to staging and verified restored.
 Disposition: FIXED_RATE_CHECKOUT_TEST=PASS_SCOPED; PRIVACY_CHECKOUT_LINK=FAIL; FULL_ACCEPTANCE=NOT_GRANTED.
 D02 summary presentation and D03 required region blank in Kazan remain as previously documented; offer link/access and toggling PASS in tested scope. Remaining limitations: address search not independently retested after previous guarded-browser error; fresh guest checkout blocked; production checkout/map/tariff/consent/mobile flows unverified because production cart/session mutation is prohibited; submit-time error validation not executed. Actual catalog URL must be resolved rather than assuming /catalog/. Request Executor fix D01, assess D02/D03, and provide safe staging guest access method without disabling protection. No repeated geography or cart regression needed unless affected by a subsequent fix.
+
+## Final targeted run — address search and catalog, 14.12.2026
+RUNNER_COMMIT=b0b377881dee7e5b11bb96feb883967f856bedcb
+Actual Owner screenshot and Acer console:
+- Production main menu actual Catalog href /shop/, HTTP 200, title Магазин - LoraLeya and H1/H2 Каталог, Готовый набор — всё в одном цвете, Дорожка на стол. CATALOG_TARGET PASS_HTTP_PAGE.
+- Staging corresponding actual href /test/shop/, HTTP 200 and same expected title/headings. CATALOG_TARGET PASS_HTTP_PAGE.
+- The previous /catalog/ 404 was a QA assumed-path mistake, not a confirmed storefront defect. Catalog finding CLOSED.
+- Staging Kazan checkout, original basket 39/418 qty1 + 50/718 qty1 subtotal2880. Map loaded, pickup markers displayed, two MAP_AJAX HTTP200 JSON dict, no detected PHP warning markers. Observed Yandex script responses HTTP200.
+- Search input Аделя Кутуя, 16, confirmed by screenshot and SEARCH_DOM target_input true. Transition from service_error false to true, suggestions 0; visible text «Сервер не смог обработать запрос». This address corresponds to a previously successfully selected point OM127242. SEARCH_UI=FAIL_REPRODUCED in guarded Chromium, not an absence of pickup points.
+- SEARCH_SUMMARY AJAX 1 JS_ERRORS 0 HTTP_ERRORS 0 BLOCKED 0; CART_PRESERVED True. No blocked route logged in this run. A service-level error is possible even with successful HTTP; full external request payload/response and unguarded browser equivalence not established. Root cause not assigned to theme, 5Post, Yandex key, provider or QA harness without further evidence.
+- D04 address search: investigate actual search/geocoder request and response, authorization/key/domain restrictions if relevant; compare ordinary browser with guarded QA, do not expose credentials or weaken staging protections.
+- No cart mutations in this run; no order creation, payments, shipment, 1048 access or production mutation.
+
+## Current consolidated independent QA disposition (supersedes earlier historical dispositions)
+TASK_ID=LORA-DELIVERY-01
+FIXED_RATE_TEST=PASS_SCOPED
+DESKTOP_PVZ_SELECTION=PASS
+MOBILE_PVZ_SELECTION=PASS_EMULATED
+CONSENT_UI_AND_AJAX=PASS_SCOPED
+OFFER_LINK_TEST=PASS
+PUBLIC_LEGAL_DOCUMENTS_TEST_AND_PRODUCTION=PASS_HTTP_IDENTITY
+CATALOG_TEST_AND_PRODUCTION=PASS_HTTP_IDENTITY
+CART_QUANTITY_AND_COMPOSITION=PASS_RESTORED
+INDIVIDUAL_ORDER_REGRESSION=PASS_SCOPED
+D01_PRIVACY_CHECKOUT_SELF_LINK=FAIL_CONFIRMED
+D02_DELIVERY_PRESENTATION=UI_FINDING
+D03_REQUIRED_REGION_EMPTY=OBSERVATION_VALIDATION_UNVERIFIED
+D04_ADDRESS_SEARCH=FAIL_REPRODUCED_ROOT_CAUSE_UNVERIFIED
+NEW_GUEST_CHECKOUT=HOLD_STAGING_ACCESS
+PRODUCTION_CHECKOUT_INTERACTION=NOT_TESTED_READONLY_SCOPE
+ORDER_SUBMIT_VALIDATION=NOT_TESTED_PROHIBITED
+FULL_ACCEPTANCE=HOLD
+Available authorized tests completed. Executor next: correct D01, investigate D04, assess D02/D03, provide safe guest test access and source identity; then request targeted retest of affected paths only. No repeated tariff geography, mobile/cart or commercial regression without a change affecting them. Production checkout requires a separately approved safe testing strategy; no creation of orders or mutation authorized here. QA library retained on qa/automated-tests; store code untouched.
