@@ -25,8 +25,9 @@ def main():
             doc=is_test and req.method=='GET' and req.resource_type=='document' and safe_url(req.url) and not u.query and (req.url==BASE or req.url in checkout)
             update=is_test and u.path in ('/test/','/test/checkout/') and req.method=='POST' and q=={'wc-ajax':['update_order_review']} and len(req.post_data or '')<32000
             read=cart_request(req)
+            points=is_test and req.url==AJAX and req.method=='POST' and f.get('action')==['fivepost_load_points'] and len(req.post_data or '')<64000 and not any(k in f for k in ('order_id','order','payment_method','order_key'))
             mapasset=req.method=='GET' and u.scheme=='https' and (u.hostname in ('api-maps.yandex.ru','suggest-maps.yandex.ru','geocode-maps.yandex.ru','yastatic.net','maps.yandex.ru','core-renderer-tiles.maps.yandex.net','core-renderer-tiles.maps.yandex.ru') or bool(re.fullmatch(r'[a-z0-9-]+\.maps\.yandex\.net',u.hostname or ''))) and req.resource_type in ('script','stylesheet','image','font','xhr','fetch')
-            if not (static or doc or update or read or mapasset):
+            if not (static or doc or update or read or points or mapasset):
                 if req.resource_type in ('xhr','fetch','document'):
                     tag=(req.method,u.hostname,u.path,action if re.fullmatch('[a-zA-Z0-9_]{1,80}',action) else '',wc if re.fullmatch('[a-zA-Z0-9_]{1,80}',wc) else '')
                     if tag not in blocked: blocked.add(tag); log('BLOCKED',*tag)
@@ -35,11 +36,14 @@ def main():
             try:
                 if mapasset:
                     route.continue_(); return
-                if not update:
+                if not (update or points):
                     route.continue_(); return
                 response=route.fetch(max_redirects=0,timeout=30000)
                 if 300<=response.status<400 and response.status!=304:
                     log('BLOCKED_REDIRECT',u.path,response.status); route.abort(); return
+                if points:
+                    body=response.text()
+                    log('MAP_AJAX',response.status,'TARGET_UUID_IN_RESPONSE',UUID in body,'PHP_WARNING',bool(re.search(r'Warning:|Fatal error|TypeError|Deprecated:',body,re.I)))
                 if update:
                     nested=parse_qs(f.get('post_data',[''])[0],keep_blank_values=True)
                     ident=f.get('fivepost_point_id',nested.get('fivepost_point_id',['']))[0]
