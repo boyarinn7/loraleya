@@ -4,6 +4,7 @@ Expanded comparison matrix: fresh guest desktop/mobile staging sessions.
 Unknown AJAX actions are blocked and reported for source review.
 """
 import json,re,sys
+from decimal import Decimal
 from urllib.parse import urlsplit,parse_qs
 from html import unescape
 from runtime import BASE,ORIGIN,AJAX,credentials,safe_url,cart_request,sync_playwright
@@ -138,8 +139,15 @@ def main():
                 c=cart()
             rows=[(x['product_id'],x['variation_id'],x['quantity']) for x in c['items']]
             log('CART',rows)
-            require(rows==[(39,418,1)],'CONTROL_CART_REQUIRED')
-            require(float(c['items'][0]['price_raw'])==980,'control price')
+            expected_rows=[(39,418,1)] if '--guest' in sys.argv else [(39,418,1),(50,718,1)]
+            require(sorted(rows)==sorted(expected_rows),'EXPECTED_CART_REQUIRED')
+            control=next(x for x in c['items'] if (x['product_id'],x['variation_id'])==(39,418))
+            require(Decimal(str(control['price_raw']))==Decimal('980'),'control price')
+            baseline=sorted((x['cart_key'],x['product_id'],x['variation_id'],x['quantity'],str(x['price_raw'])) for x in c['items'])
+            subtotal=sum((Decimal(str(x['price_raw']))*x['quantity'] for x in c['items']),Decimal('0'))
+            log('CART_LINES',json.dumps([{'product':x['product_id'],'variation':x['variation_id'],'qty':x['quantity'],'unit_price':str(x['price_raw'])} for x in c['items']]))
+            log('CART_ITEMS_TOTAL',str(subtotal),'EXPECTED_MOSCOW_MO',str(subtotal),'EXPECTED_OTHER_REGIONS',str(subtotal+Decimal('250')))
+            log('CART_PRESERVE_MODE','no cart mutations in authenticated session')
             # Exact checkout path independently confirmed by Owner screenshot.
             href=BASE+'checkout/'
             checkout.add(href)
@@ -160,7 +168,14 @@ def main():
                     if sample!=previous:
                         log('CHECKOUT_UI',json.dumps(sample,ensure_ascii=False)); previous=sample
                 except Exception: break
-            log('SUMMARY','AJAX',len(events),'JS_ERRORS',len(errors),'BLOCKED',len(blocked),'MATCH_UUID_ZONE',any(x['uuid']==UUID and x['zone']=='3' for x in events))
+            log('SUMMARY','AJAX',len(events),'JS_ERRORS',len(errors),'HTTP_ERRORS',len(http_errors),'BLOCKED',len(blocked),'MATCH_UUID_ZONE',any(x['uuid']==UUID and x['zone']=='3' for x in events))
+            if browser.is_connected():
+                try:
+                    final=cart()
+                    final_rows=sorted((x['cart_key'],x['product_id'],x['variation_id'],x['quantity'],str(x['price_raw'])) for x in final['items'])
+                    log('CART_PRESERVED',final_rows==baseline)
+                except Exception:log('CART_PRESERVED','UNVERIFIED')
+            else:log('CART_PRESERVED','UNVERIFIED_BROWSER_CLOSED')
         except Exception as e:
             log('QA_STOP',stage,type(e).__name__,str(e)[:120] if isinstance(e,AssertionError) else '')
             if not page.is_closed():
