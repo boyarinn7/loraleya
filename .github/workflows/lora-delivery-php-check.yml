@@ -1,0 +1,50 @@
+name: LORA-DELIVERY-01 PHP and JS checks
+
+on:
+  push:
+    branches:
+      - work/lora-delivery-01-r2
+    paths:
+      - '.github/workflows/lora-delivery-php-check.yml'
+      - 'work/delivery-01-completion/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Isolated syntax and model tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: work/delivery-01-completion
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Verify source hashes
+        run: sha256sum -c SHA256SUMS.txt
+      - name: PHP runtime
+        run: |
+          php -v
+          php -r 'if (!extension_loaded("mbstring")) { fwrite(STDERR, "mbstring unavailable\n"); exit(1); }'
+      - name: PHP syntax
+        run: |
+          for f in lora-delivery-locality-adapter.php lora-delivery-order-guard.php test-locality-core.php test-order-guard.php test-quote-binding.php; do
+            php -l "$f"
+          done
+      - name: PHP locality model
+        run: php test-locality-core.php
+      - name: PHP independent guard model
+        run: php test-order-guard.php
+      - name: PHP quote and final-total model
+        run: php test-quote-binding.php
+      - name: JS locality and review race model
+        run: |
+          node --version
+          node test-locality-ui.js
