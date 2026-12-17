@@ -44,14 +44,33 @@ function llodg_verify($data, $order = null) {
 function llodg_error_message() {
     return 'Стоимость доставки 5Post не подтверждена. Проверьте населённый пункт и выберите доступный пункт выдачи повторно.';
 }
+// Defend against an old 5Post fragment or crafted POST after switching to
+// the existing manual carrier routes. Do not write to the manual address.
+function llodg_manual_stale_point($data,$order=null) {
+    $chosen=array_values(llodg_chosen_methods());$submitted=array_values((array)($data['shipping_method']??[]));
+    if (count($chosen)!==1||$chosen!==$submitted||!in_array($chosen[0],['ll_cdek:manager','ll_yandex:manager'],true)) return false;
+    foreach (['fivepost_point_id','fivepost_point_zone'] as $k) {
+        $v=$_POST[$k]??'';
+        if (!is_string($v)||($v!==''&&$v!=='NoPoint')) return true;
+    }
+    if ($order instanceof WC_Order) foreach (['_fivepost_point_id','_fivepost_point_zone','_ll_fivepost_point_id','_ll_fivepost_point_zone'] as $k) {
+        $v=$order->get_meta($k);if (!is_string($v)||($v!==''&&$v!=='NoPoint')) return true;
+    }
+    return false;
+}
+function llodg_manual_error() {return 'После смены способа доставки проверьте адрес и убедитесь, что старый ПВЗ 5Post не выбран.';}
 function llodg_validate($data, $errors) {
     if (llodg_relevant($data) && !llodg_verify($data)) {
         $errors->add('llodg_unconfirmed', llodg_error_message(), ['id'=>'billing_city']);
+    } elseif (llodg_manual_stale_point($data)) {
+        $errors->add('llodg_stale_point',llodg_manual_error(),['id'=>'billing_city']);
     }
 }
 function llodg_before_save($order, $data) {
     if (llodg_relevant($data, $order) && !llodg_verify($data, $order)) {
         throw new RuntimeException(llodg_error_message());
+    } elseif (llodg_manual_stale_point($data,$order)) {
+        throw new RuntimeException(llodg_manual_error());
     }
 }
 // Register independently of after_setup_theme and all R3 activation checks.

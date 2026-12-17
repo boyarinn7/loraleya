@@ -222,6 +222,37 @@ function llra_order_matches_basket($order) {
     ksort($want,SORT_STRING);ksort($got,SORT_STRING);
     return $want!==[]&&$want===$got;
 }
+// Check totals in the shop currency precision, using WooCommerce's already
+// discounted item/fee totals and tax totals rather than recalculating prices.
+function llra_total_equal($a,$b) {
+    if (!is_numeric($a)||!is_numeric($b)||!is_finite((float)$a)||!is_finite((float)$b)) return false;
+    $dp=wc_get_price_decimals();
+    return is_int($dp)&&$dp>=0&&$dp<=6&&round((float)$a,$dp)===round((float)$b,$dp);
+}
+function llra_sum_amounts($amounts) {
+    $sum=0.0;
+    foreach ($amounts as $a) {
+        if (!is_numeric($a)||!is_finite((float)$a)) return null;
+        $sum+=(float)$a;
+    }
+    return is_finite($sum)?$sum:null;
+}
+function llra_totals_match($customer,$order=null) {
+    $cart=WC()->cart;
+    if (!$cart||!llra_price_equal($cart->get_shipping_total(),$customer)||!llra_price_equal($cart->get_shipping_tax(),0)) return false;
+    $cartTotal=$cart->get_total('edit');
+    $expected=llra_sum_amounts([$cart->get_cart_contents_total(),$cart->get_fee_total(),$cart->get_total_tax(),$customer]);
+    if ($expected===null||!llra_total_equal($cartTotal,$expected)) return false;
+    if ($order===null) return true;
+    if (!($order instanceof WC_Order)||!llra_price_equal($order->get_shipping_total('edit'),$customer)||
+        !llra_price_equal($order->get_shipping_tax('edit'),0)||!llra_total_equal($order->get_total('edit'),$cartTotal)||
+        !llra_total_equal($order->get_total_tax('edit'),$cart->get_total_tax())) return false;
+    // Include actual discounted line totals and fees; taxes are included once.
+    $amounts=[$customer,$order->get_total_tax('edit')];
+    foreach (['line_item','fee'] as $type) foreach ($order->get_items($type) as $line) $amounts[]=$line->get_total('edit');
+    $orderExpected=llra_sum_amounts($amounts);
+    return $orderExpected!==null&&llra_total_equal($order->get_total('edit'),$orderExpected);
+}
 function ll_delivery_r2_verify_checkout($data,$order=null) {
     if (!llra_active()||has_filter('woocommerce_package_rates','llra_rates')!==121||!function_exists('WC')||!WC()||!WC()->session||!WC()->shipping()) return false;
     $chosen=(array)WC()->session->get('chosen_shipping_methods',[]);
@@ -238,7 +269,7 @@ function ll_delivery_r2_verify_checkout($data,$order=null) {
     $fresh=llra_quote($rate,$pkg,$request);
     if (!$fresh) return false;
     $stored=$q;unset($stored['expires']);
-    if ($stored!==$fresh||$q['expires']>$fresh['deadline']) return false;
+    if ($stored!==$fresh||$q['expires']>$fresh['deadline']||!llra_totals_match($fresh['customer'],$order)) return false;
     // Last check runs after the native and theme create_order callbacks but
     // before WooCommerce saves the order. The order must match this same quote.
     if ($order!==null) {
@@ -256,6 +287,41 @@ function ll_delivery_r2_verify_checkout($data,$order=null) {
     }
     return true;
 }
+// The WooCommerce fragment API echoes a receipt for THIS review request only.
+// This is an ordering marker for the UI, not an authorization token.
+function llra_review_ready($data) {
+    if (!llra_active()||!WC()||!WC()->session||!WC()->shipping()) return false;
+    $chosen=(array)WC()->session->get('chosen_shipping_methods',[]);
+    if (array_values($chosen)!==['fivepost_shipping_method:pickup']) return false;
+    $a=llra_unpack($data['llra_locality']??null);
+    if (!$a||!llra_match_address($a,$data['billing_city']??null,$data['billing_state']??null)) return false;
+    $packages=WC()->shipping()->get_packages();
+    if (count($packages)!==1) return false;
+    $p=reset($packages);$d=$p['destination']??[];
+    $rate=$p['rates']['fivepost_shipping_method:pickup']??null;
+    if (($d['country']??'')!=='RU'||!llra_match_address($a,$d['city']??null,$d['state']??null)||
+        !($rate instanceof WC_Shipping_Rate)||$rate->get_method_id()!=='fivepost_shipping_method') return false;
+    // Same native search-parameter contract already checked by R3; a stale
+    // map payload is not evidence that this locality's review is ready.
+    $meta=$rate->get_meta_data();$encoded=$meta['search_params']??null;
+    if (!is_string($encoded)||!is_numeric($meta['points']??null)||(int)$meta['points']<1) return false;
+    $raw=base64_decode($encoded,true);$params=$raw===false?null:json_decode($raw,true);
+    if (!is_array($params)||!is_string($params['sig']??null)||!is_callable(['Fivepost_Shipping_Method','sign_search_params'])||
+        !hash_equals(Fivepost_Shipping_Method::sign_search_params($params),$params['sig'])) return false;
+    foreach (['city','state','postcode','country'] as $f) if ((string)($params[$f]??'')!==(string)($d[$f]??'')) return false;
+    return true;
+}
+function llra_review_fragment($fragments) {
+    $data=llra_request();$epoch=$data['llra_review_epoch']??'';
+    if (!is_string($epoch)||!preg_match('/^[a-z0-9-]{1,64}$/D',$epoch)) $epoch='';
+    $ready=false;
+    if ($epoch!=='') {
+        try {$ready=llra_review_ready($data);} catch (Throwable $e) {error_log('Lora locality: review unavailable');}
+    }
+    $fragments['#llra-review-receipt']='<span id="llra-review-receipt" hidden data-llra-epoch="'.esc_attr($epoch).'" data-llra-ready="'.($ready?'1':'0').'"></span>';
+    return $fragments;
+}
+add_filter('woocommerce_update_order_review_fragments','llra_review_fragment',120);
 add_action('wp_ajax_llra_lookup','llra_lookup_ajax');
 add_action('wp_ajax_nopriv_llra_lookup','llra_lookup_ajax');
 add_filter('woocommerce_cart_shipping_packages','llra_cache',100);
@@ -268,30 +334,45 @@ function llra_footer() {
 <style>
 .llra-hide{display:none!important}.llra-options{display:grid;gap:6px;margin:6px 0}.llra-options button{background:#24211d;color:#e5d6b7;border:1px solid #776744;text-align:left;padding:9px;white-space:normal;cursor:pointer;width:100%}.llra-message{margin:6px 0;font-size:14px;color:#cbb888}.llra-wait .fivepost-button-map,.llra-wait #ll-fivepost-map-action{display:none!important}
 </style>
+<span id="llra-review-receipt" hidden data-llra-epoch="" data-llra-ready="0"></span>
 <script id="llra-ui">
 (function($){'use strict';if(!$)return;
 const cfg=<?php echo wp_json_encode($cfg,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT); ?>;
 const form=document.querySelector('form.checkout'),city=document.getElementById('billing_city'),state=document.getElementById('billing_state'),stateField=document.getElementById('billing_state_field');
 if(!form||!city||!state||!stateField||state.tagName!=='INPUT')return;
 const token=document.createElement('input');token.type='hidden';token.name='llra_locality';form.appendChild(token);
+const epoch=document.createElement('input');epoch.type='hidden';epoch.name='llra_review_epoch';form.appendChild(epoch);
 const wrap=document.createElement('div'),msg=document.createElement('div'),opts=document.createElement('div');
 msg.className='llra-message';msg.setAttribute('role','status');msg.setAttribute('aria-live','polite');
 opts.className='llra-options';wrap.append(msg,opts);city.parentElement.appendChild(wrap);
-let selected=null,seq=0,timer=null,wasActive=false,busy=false,controller=null,manual=null;
+let selected=null,seq=0,timer=null,wasActive=null,busy=false,controller=null,manual=null,lastPvzAddress='',reviewNo=0;
+const reviewSeed=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
 const norm=s=>String(s||'').trim().toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/\s+/g,' ');
 function active(){
  const checked=[...form.querySelectorAll('input[name^="shipping_method"]:checked,input[type=hidden][name^="shipping_method"]')];
  return checked.some(el=>el.value==='fivepost_shipping_method:pickup');
 }
 function byId(id){return document.getElementById(id);}
-function clearPoint(){
- const had=!!(byId('fivepost_point_id')&&byId('fivepost_point_id').value);
+function clearPoint(leaving=false,forceAddress=false){
+ const point=byId('fivepost_point_id'),address=byId('billing_address_1');
+ const had=!!point?.value;
+ // Record the PVZ-derived address before clearing, never snapshot it as a
+ // manual carrier's address. On a stale manual fragment preserve a newly
+ // typed manual address if it differs from the remembered PVZ address.
+ if((active()||leaving)&&had&&address?.value)lastPvzAddress=address.value;
+ const nativeAddress=window._fivepost_selected_point?.address;
+ if(address&&(forceAddress||((active()||leaving)&&had)||
+   ((had||leaving)&&lastPvzAddress&&norm(address.value)===norm(lastPvzAddress))||
+   (nativeAddress&&norm(address.value)===norm(nativeAddress))))address.value='';
  ['fivepost_point_id','fivepost_point_zone','fivepost_point_pay_cash','fivepost_point_pay_card'].forEach(id=>{const el=byId(id);if(el)el.value='';});
- if(had&&byId('billing_address_1'))byId('billing_address_1').value='';
- // Native 5Post holds this in memory; clearing it is optional UX hygiene.
- if(had&&'_fivepost_selected_point' in window)window._fivepost_selected_point=null;
+ if('_fivepost_selected_point' in window)window._fivepost_selected_point=null;
+ return had;
 }
-function update(){ $(document.body).trigger('update_checkout'); }
+function beginReview(){
+ if(!active()||!selected)return;
+ epoch.value=reviewSeed+'-'+(++reviewNo).toString(36);busy=true;visibility();
+}
+function update(){$(document.body).trigger('update_checkout');}
 function visibility(){
  const on=active();wrap.hidden=!on;stateField.classList.toggle('llra-hide',on);
  form.classList.toggle('llra-wait',on&&(!selected||busy));
@@ -320,28 +401,51 @@ async function lookup(){
  }catch(e){if(version===seq&&active())msg.textContent='Справочник временно недоступен. Повторите ввод.';}
 }
 function invalidate(){
- cancel();selected=null;token.value='';state.value='';clearPoint();busy=false;opts.replaceChildren();visibility();
+ cancel();selected=null;token.value='';epoch.value='';state.value='';clearPoint();busy=false;opts.replaceChildren();visibility();
  msg.textContent='Введите населённый пункт.';timer=setTimeout(lookup,320);
 }
 function refresh(){
  const on=active();
- if(on&&!wasActive){wasActive=true;manual={state:state.value,city:city.value,address:byId('billing_address_1')?.value||''};invalidate();}
- else if(!on&&wasActive){
-  wasActive=false;cancel();selected=null;token.value='';busy=false;opts.replaceChildren();
-  // Do not write to manual carrier fields unless restoring their original values
-  // for the same locality, with no new manual edit involved.
-  if(manual&&norm(manual.city)===norm(city.value)){if(!state.value)state.value=manual.state;if(!byId('billing_address_1')?.value&&byId('billing_address_1'))byId('billing_address_1').value=manual.address;}
-  manual=null;
+ if(on&&wasActive!==true){
+  // Only an actual prior manual carrier state is allowed to be restored.
+  // Never save the initial 5Post address under a manual snapshot.
+  manual=wasActive===false?{state:state.value,city:city.value,address:byId('billing_address_1')?.value||''}:null;
+  wasActive=true;clearPoint(false,true);invalidate();
+ }
+ else if(!on&&wasActive===true){
+  wasActive=false;cancel();selected=null;token.value='';epoch.value='';busy=false;opts.replaceChildren();
+  clearPoint(true);
+  if(manual&&norm(manual.city)===norm(city.value)){
+   state.value=manual.state;
+   if(!byId('billing_address_1')?.value&&byId('billing_address_1'))byId('billing_address_1').value=manual.address;
+  }
+  manual=null;visibility();update(); // send the cleaned form, even if an old review was in flight
+ }
+ else if(!on){
+  wasActive=false;
+  // Late fragments must not reintroduce 5Post technical fields into manual checkout.
+  clearPoint(); // do not loop if an old fragment keeps reintroducing a field
  }
  visibility();
 }
 city.addEventListener('input',()=>{if(active()&&(!selected||norm(city.value)!==norm(selected.city)))invalidate();});
 // WooCommerce's updated_checkout is the supported review event. Never alter
 // vendor AJAX requests or responses, replace map markers or patch vendor JS.
+$(document.body).on('update_checkout',beginReview);
 $(document.body).on('updated_checkout',()=>{
- busy=false;refresh();if(!active())return;
+ refresh();if(!active())return;
  if(!selected){clearPoint();return;}
+ const receipt=byId('llra-review-receipt');
+ busy=!(epoch.value&&receipt?.dataset.llraEpoch===epoch.value&&receipt.dataset.llraReady==='1');
+ visibility();
+ if(busy){
+  msg.textContent='Обновление ПВЗ не подтверждено.';
+  if(!opts.children.length){const b=document.createElement('button');b.type='button';b.textContent='Повторить обновление';b.addEventListener('click',update);opts.appendChild(b);}
+  return;
+ }
+ opts.replaceChildren();
  const row=document.querySelector('.llui-shipping-summary');const point=byId('fivepost_point_id');
+ if(point?.value&&byId('billing_address_1')?.value)lastPvzAddress=byId('billing_address_1').value;
  if(row&&row.dataset.lluiStatus==='confirmed')msg.textContent='Регион: '+selected.region+'.';
  else if(point&&point.value)msg.textContent='Регион: '+selected.region+'. ПВЗ или стоимость не подтверждены. Выберите доступный пункт этого населённого пункта.';
  else msg.textContent='Регион: '+selected.region+'. Выберите ПВЗ в этом населённом пункте.';

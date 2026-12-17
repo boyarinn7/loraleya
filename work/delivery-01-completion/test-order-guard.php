@@ -22,6 +22,12 @@ check('omitted client field denies',validate([$f],[]));
 check('client method mismatch denies',validate([$f],[$m]));
 check('submitted fivepost denies',validate([$m],[$f]));
 check('manual route preserved',!validate([$m],[$m]));
+$manual='ll_cdek:manager';check('normal actual manual carrier accepted',!validate([$manual],[$manual]));
+$_POST['fivepost_point_id']='old-point';check('stale manual point rejected during validation',validate([$manual],[$manual]));unset($_POST['fivepost_point_id']);
+$_POST['fivepost_point_zone']='3';check('stale manual zone rejected before save',blocked([$manual],[$manual],['ll_cdek']));unset($_POST['fivepost_point_zone']);
+check('native NoPoint marker is permitted',!blocked([$manual],[$manual],['ll_cdek'],'NoPoint'));
+check('manual order with stale stored metadata denied',blocked([$manual],[$manual],['ll_cdek'],'point-id'));
+
 WC()->session->methods=[$f];
 try { llodg_block_unimplemented_store_api(new WC_Order()); $blocked=false; } catch(RuntimeException $e) { $blocked=true; }
 check('unsupported store API fivepost blocked',$blocked);
