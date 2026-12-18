@@ -22,13 +22,20 @@ function llsd_verify_retry_delay($s,$now){
     if(!is_int($when)||!is_int($now))llsd_fail('VERIFY_RETRY_STATE');
     return max(0,$when-$now);
 }
-function llsd_verify_retry($s,$id,$who,$request,$code,$now){
+// Enforced on the server across both passes, including resumed browser sessions.
+function llsd_page_wait($s,$now){
+    $when=$s['page_not_before']??0;
+    if(!is_int($when)||$when<0||!is_int($now))llsd_fail('PAGE_PACING_STATE');
+    return max(0,$when-$now);
+}
+function llsd_verify_retry($s,$id,$who,$request,$code,$now,$retry_after=null){
     if(!llsd_cycle_is_claim($s,$id,$who,$request)||($s['stage']??null)!=='VERIFY'
         ||!in_array($code,['READONLY_HTTP_429','READONLY_HTTP_500','READONLY_HTTP_502','READONLY_HTTP_503','READONLY_HTTP_504'],true))return null;
     $attempt=$s['b_retry_count']??0;
     if(!is_int($attempt)||$attempt<0||$attempt>=2||!is_int($now)||$now<$s['started'])return null;
-    $delay=$attempt===0?15:45;
-    if($now+$delay>=$s['started']+1800)return null;
+    if($retry_after!==null&&(!is_int($retry_after)||$retry_after<0))return null;
+    $delay=max($attempt===0?15:45,$retry_after??0);
+    if($delay >= $s['started']+1800-$now)return null;
     $s['b_retry_count']=$attempt+1;$s['b_retry_not_before']=$now+$delay;
     $s['inflight']=null;$s['error']=$code;
     return $s;

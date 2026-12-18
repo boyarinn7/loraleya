@@ -34,4 +34,11 @@ $retry2=llsd_verify_retry(llsd_cycle_verify_claim($retry,$cycle,6,$req),$cycle,6
 check($retry2['b_retry_count']===2&&llsd_verify_retry_delay($retry2,120)===45,'second wait bounded');
 check(llsd_verify_retry(llsd_cycle_verify_claim($retry2,$cycle,6,$req),$cycle,6,$req,'READONLY_HTTP_503',165)===null,'retry budget exhausted');
 check(llsd_verify_retry($s,$cycle,6,$req,'READONLY_HTTP_429',1890)===null,'cycle deadline remains binding');
+check(llsd_page_wait([],105)===0,'initial page needs no pause');
+check(llsd_page_wait(['page_not_before'=>110],105)===5&&llsd_page_wait(['page_not_before'=>110],110)===0,'page pacing applies until deadline');
+rejects(fn()=>llsd_page_wait(['page_not_before'=>'110'],105),'PAGE_PACING_STATE','malformed pacing state denied');
+$long=llsd_verify_retry($s,$cycle,6,$req,'READONLY_HTTP_429',105,60);
+check($long!==null&&llsd_verify_retry_delay($long,105)===60,'provider delay overrides default');
+check(llsd_verify_retry($s,$cycle,6,$req,'READONLY_HTTP_429',105,1800)===null,'Retry-After beyond cycle fails closed');
+check(llsd_verify_retry($s,$cycle,6,$req,'READONLY_HTTP_429',105,-1)===null,'invalid provider wait denied');
 echo "TOTAL $n PASS\n";

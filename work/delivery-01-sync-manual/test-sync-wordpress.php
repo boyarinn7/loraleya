@@ -11,6 +11,7 @@ function remove_filter($name,$cb,$priority=10){remove_action($name,$cb,$priority
 function do_action($name,...$a){$h=$GLOBALS['hooks'][$name]??[];ksort($h);foreach($h as $c)foreach($c as [$fn,$n])$fn(...array_slice($a,0,$n));}
 function apply_filters($name,$v,...$extra){$h=$GLOBALS['hooks'][$name]??[];ksort($h);foreach($h as $c)foreach($c as [$fn,$n])$v=$fn(...array_slice(array_merge([$v],$extra),0,$n));return $v;}
 function is_wp_error($v){return $v instanceof Exception;}function wp_remote_retrieve_response_code($v){return $v['code'];}function wp_remote_retrieve_body($v){return $v['body'];}
+function wp_remote_retrieve_header($v,$name){return $v['headers'][$name]??'';}
 function wp_send_json_error($v,$code){throw new DomainException($v['code']);}
 require __DIR__.'/sync-wordpress.php';
 $n=0;function check($ok,$label){global $n;if(!$ok){fwrite(STDERR,"FAIL $label\n");exit(1);}++$n;echo "PASS $label\n";}
@@ -49,6 +50,24 @@ rejects(fn()=>llsd_observed_page($settings,0,function()use($a,$settings){observe
 check(llsd_readonly_http_code(429)==='READONLY_HTTP_429','safe HTTP status emitted');
 check(llsd_readonly_http_code('503')==='READONLY_HTTP_503','numeric string status accepted');
 check(llsd_readonly_http_code('private API response')==='READONLY_PAGE_FAILED','arbitrary response text never emitted');
+$now=1760000000;
+check(llsd_retry_after_seconds('60',$now)===60,'numeric Retry-After');
+check(llsd_retry_after_seconds(gmdate('D, d M Y H:i:s',$now+60).' GMT',$now)===60,'HTTP date Retry-After');
+check(llsd_retry_after_seconds('private token',$now)===null,'arbitrary Retry-After rejected');
+check(llsd_retry_after_seconds('999999999999999999999',$now)===1801,'oversized numeric wait cannot fit cycle');
+$fixture=['code'=>429,'body'=>'PRIVATE BODY','headers'=>['retry-after'=>'60','ratelimit-remaining'=>'0','x-ratelimit-reset'=>'1760000060','x-ratelimit-limit'=>'PRIVATE VALUE','authorization'=>'PRIVATE TOKEN']];
+$f=llsd_http_failure_metadata($fixture,'pickup',23,$now);
+check($f['headers']===['ratelimit-remaining'=>0,'x-ratelimit-reset'=>1760000060,'retry-after-seconds'=>60]&&$f['page_zero_based']===23,'only numeric allowed headers retained');
+check(strpos(json_encode($f),'PRIVATE')===false,'no body or arbitrary header leakage');
+$trace=[];
+try{llsd_observed_page($settings,0,fn()=>observed($fixture,$a,$auth),true,$trace);check(false,'auth failure must reject');}
+catch(DomainException $e){check($e->getMessage()==='HTTP_PAGE_NOT_OBSERVED'&&$trace['last_http_failure']['route']==='auth','auth 429 distinct from pickup 429');}
+$trace=[];
+try{llsd_observed_page($settings,0,fn()=>observed($fixture,$a,$settings['url']),true,$trace);check(false,'pickup failure must reject');}
+catch(DomainException $e){check($e->getMessage()==='READONLY_HTTP_429'&&$trace['last_http_failure']['route']==='pickup'&&$trace['first_429']['status']===429&&is_int($trace['first_request_utc']),'pickup failure and first request retained');}
+$state=llsd_trace_apply(['first_request_utc'=>$now],$trace);
+check($state['first_request_utc']===$now&&$state['last_http_failure']['status']===429,'first cycle timestamp immutable');
+check(llsd_trace_apply($state,[])===$state,'successful later call does not erase last failure');
 require __DIR__.'/integration/lora-delivery-sync-rollback-hold.php';
 check(defined('LLSD_ROLLBACK_HOLD')&&!llsd_paths_ready(),'rollback blocks controller readiness');
 check(apply_filters('pre_schedule_event',null,(object)['hook'=>LLSD_NATIVE_CRON])===false,'rollback suppresses native scheduling');
