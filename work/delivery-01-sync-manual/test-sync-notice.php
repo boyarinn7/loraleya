@@ -8,4 +8,7 @@ check(llsd_notice_due($s,$d,$now+5*86400+1)===null,'mail failure cannot flood re
 check(llsd_notice_due($s,$d,$now+6*86400)['notice']==='REFRESH_DUE','repeat after one day');
 check(llsd_notice_due($s,$d,$now+7*86400)['notice']==='EXPIRED','expired warning');
 check(llsd_notice_due(array_replace($s,['phase'=>'FAILED']),null,$now)['notice']==='FAILED','failure notice independent of age');
+$probe=llsd_notice_probe($now);
+check($probe['pass']&&$probe['mode']==='SYNTHETIC_NO_EMAIL','probe records warning and expiry without email');
+check($probe['repeat']['mail']==='NOT_DUE','probe verifies repeat suppression');
 echo "TOTAL $n PASS\n";

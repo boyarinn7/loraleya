@@ -11,4 +11,6 @@ if(true){function llsd_order_generation_ok($data){return $GLOBALS['sync_ok'];}}
 $GLOBALS['sync_ok']=false;check(!llodg_verify([]),'unverified generation denied');
 $GLOBALS['sync_ok']=1;check(!llodg_verify([]),'nonboolean generation result denied');
 $GLOBALS['sync_ok']=true;check(llodg_verify([]),'strict sync and locality proofs required');
+define('LLSD_ROLLBACK_HOLD',true);
+check(!llodg_verify([]),'rollback hold overrides successful claims');
 echo "TOTAL $n PASS\n";

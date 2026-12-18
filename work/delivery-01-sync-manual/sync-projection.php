@@ -47,14 +47,46 @@ function llsd_rates_projection($rates) {
     }
     return $out;
 }
+// The native writer uses %f (six decimal places) and MySQL FLOAT.
+// DB queries promote FLOAT to DOUBLE to avoid display rounding.
+function llsd_coordinate($v,$max,$source=false) {
+    if ((!is_int($v)&&!is_float($v)&&!is_string($v))||!is_numeric($v)||!is_finite((float)$v)||abs((float)$v)>$max) llsd_fail('FIELD_COORDINATE');
+    $n=(float)$v;if($source)$n=(float)sprintf('%.6F',$n);
+    return bin2hex(pack('G',$n==0.0?0.0:$n));
+}
+function llsd_hours($v) {
+    if (!llsd_list($v)) llsd_fail('FIELD_HOURS');
+    $out=[];
+    foreach($v as $h) {
+        if(!is_array($h)||llsd_list($h))llsd_fail('FIELD_HOURS');
+        $x=[];
+        foreach(['day','opensAt','closesAt','timezone','timezoneOffset'] as $k){
+            $field=$h[$k]??null;
+            $x[$k]=$field===null?null:llsd_text($field);
+        }
+        $out[]=$x;
+    }
+    return $out;
+}
 function llsd_source_projection($p) {
     if (!is_array($p)) llsd_fail('POINT_INVALID');
     $a=$p['address']??[];$c=$p['cellLimits']??[];
     if (!is_array($a)||!is_array($c)) llsd_fail('FIELD_OBJECT');
     $r=['id'=>llsd_uuid($p['id']??null)];
     $r['full_address']=llsd_native_text($p['fullAddress']??'',true);
-    foreach (['country'=>'country','city'=>'city','city_type'=>'cityType','region'=>'region','region_type'=>'regionType'] as $db=>$api)
+    foreach (['country'=>'country','city'=>'city','city_type'=>'cityType','region'=>'region','region_type'=>'regionType','zip_code'=>'zipCode','street'=>'street','house'=>'house','building'=>'building'] as $db=>$api)
         $r['address_'.$db]=llsd_native_text($a[$api]??'',true);
+    foreach(['name'=>'name','partner_name'=>'partnerName','type'=>'type','timezone'=>'timezone','phone'=>'phone'] as $db=>$api)
+        $r[$db]=llsd_native_text($p[$api]??'');
+    $r['additional']=llsd_native_text($p['additional']??'',true);
+    $r['metro_station']=llsd_native_text($a['metroStation']??'',true);
+    $w=$p['lastMileWarehouse']??[];if(!is_array($w))llsd_fail('FIELD_OBJECT');
+    $r['last_mile_warehouse_id']=llsd_native_text($w['id']??'',true);
+    $r['last_mile_warehouse_name']=llsd_native_text($w['name']??'',true);
+    $r['latitude']=llsd_coordinate($a['lat']??0,90,true);
+    $r['longitude']=llsd_coordinate($a['lng']??0,180,true);
+    $r['work_hours']=llsd_hours($p['workHours']??[]);
+    $r['return_allowed']=llsd_flag($p['returnAllowed']??false);
     $r['locality_fias_code']=llsd_native_text($p['localityFiasCode']??'');
     $r['ext_status']=llsd_native_text($p['extStatus']??'');
     $dims=[];foreach (['maxCellWidth','maxCellHeight','maxCellLength'] as $k) $dims[]=llsd_uint($c[$k]??0);
@@ -69,10 +101,14 @@ function llsd_source_projection($p) {
 function llsd_db_projection($p) {
     if (!is_array($p)||llsd_flag($p['is_active']??null)!==1) llsd_fail('DB_ROW_NOT_ACTIVE');
     $r=['id'=>llsd_uuid($p['id']??null)];
-    foreach (['full_address','address_country','address_city','address_city_type','address_region','address_region_type','locality_fias_code','ext_status'] as $k)
+    foreach (['full_address','address_country','address_city','address_city_type','address_region','address_region_type','locality_fias_code','ext_status','address_zip_code','address_street','address_house','address_building','name','partner_name','type','timezone','phone','additional','metro_station','last_mile_warehouse_id','last_mile_warehouse_name'] as $k)
         $r[$k]=llsd_text($p[$k]??null);
     foreach (['max_cell_width','max_cell_height','max_cell_length','max_weight','delivery_sl'] as $k) $r[$k]=llsd_uint($p[$k]??null);
     foreach (['cash','card','loyalty'] as $k) $r[$k.'_allowed']=llsd_flag($p[$k.'_allowed']??null);
+    $r['latitude']=llsd_coordinate($p['latitude']??null,90);
+    $r['longitude']=llsd_coordinate($p['longitude']??null,180);
+    $r['work_hours']=llsd_hours(json_decode(llsd_text($p['work_hours']??null),true,64,JSON_THROW_ON_ERROR));
+    $r['return_allowed']=llsd_flag($p['return_allowed']??null);
     $r['rates']=llsd_rates_projection(json_decode(llsd_text($p['rates']??null),true,64,JSON_THROW_ON_ERROR));
     return $r;
 }

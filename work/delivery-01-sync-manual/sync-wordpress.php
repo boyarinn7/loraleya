@@ -29,7 +29,7 @@ function llsd_settings(){
         'url'=>($mode==='TEST'?'https://api-preprod-omni.x5.ru':'https://api-omni.x5.ru').'/api/v1/pickuppoints/query'];
 }
 function llsd_paths_ready(){
-    if(!class_exists('WordPress\\Fivepost\\Fivepost_WP'))return false;
+    if(defined('LLSD_ROLLBACK_HOLD')||!class_exists('WordPress\\Fivepost\\Fivepost_WP'))return false;
     $v=\WordPress\Fivepost\Fivepost_WP::getInstance();
     return has_action(LLSD_NATIVE_AJAX,[$v,'actionWpAjaxForseRenewPoints'])===10&&has_action(LLSD_NATIVE_CRON)===false;
 }
@@ -46,7 +46,7 @@ function llsd_preflight(){global $wpdb;if(!llsd_paths_ready()||date_default_time
 }
 function llsd_generation(){try{if(!llsd_paths_ready())return null;$state=llsd_state()['state'];$p=llsd_policy($state,time());if(!$p['allow'])return null;$settings=llsd_settings();return is_string($state['source']??null)&&hash_equals($state['source'],$settings['binding'])?$p['generation']:null;}catch(Throwable $e){return null;}}
 function llsd_checkout_generation(){try{if(!llsd_mutex())return null;return llsd_generation();}catch(Throwable $e){return null;}}
-function llsd_cycle_settings($s){$settings=llsd_preflight();if(!is_string($s['source']??null)||!hash_equals($s['source'],$settings['binding']))llsd_fail('SOURCE_CHANGED');if(time()-$s['started']>1800)llsd_fail('CYCLE_EXPIRED');return $settings;}
+function llsd_cycle_settings($s){$settings=llsd_preflight();if(!is_string($s['source']??null)||!hash_equals($s['source'],$settings['binding']))llsd_fail('SOURCE_CHANGED');if(time()-$s['started']>=1800)llsd_fail('CYCLE_EXPIRED');$settings['deadline']=$s['started']+1800;return $settings;}
 function llsd_manifest_record($s,$which,$page){global $wpdb;$key=$which==='A'?LLSD_MANIFEST_A_KEY:LLSD_MANIFEST_B_KEY;$record=llsd_db_read($wpdb,$key);$field=$which==='A'?'digest_a':'digest_b';
     if($page===0){if(!empty($s[$field]))llsd_fail('MANIFEST_ALREADY_STARTED');$m=llsd_manifest_new(1000,$s['started']);}
     else{$v=$record['state'];$m=$v['manifest']??null;if(($v['cycle']??null)!==$s['cycle']||!is_array($m)||$m['next']!==$page||!is_string($s[$field]??null)||!hash_equals($s[$field],llsd_fingerprint($m)))llsd_fail('MANIFEST_BINDING');}
@@ -54,14 +54,25 @@ function llsd_manifest_record($s,$which,$page){global $wpdb;$key=$which==='A'?LL
 }
 function llsd_manifest_complete_record($s,$which){global $wpdb;$k=$which==='A'?LLSD_MANIFEST_A_KEY:LLSD_MANIFEST_B_KEY;$v=llsd_db_read($wpdb,$k)['state'];$m=$v['manifest']??null;$d=$s[$which==='A'?'digest_a':'digest_b']??null;if(($v['cycle']??null)!==$s['cycle']||!llsd_manifest_ready($m)||!is_string($d)||!hash_equals($d,llsd_fingerprint($m)))llsd_fail('MANIFEST_BINDING');return $m;}
 // Observe only fresh calls to the exact pickup query, not auth tokens or unrelated HTTP traffic.
+// Restrict only the known native provider endpoints during the controlled page call.
+function llsd_http_limits($args,$url,$settings,$now){
+    $auth=dirname(dirname(dirname(dirname($settings['url'])))).'/jwt-generate-claims/rs256/1';
+    if($url!==$settings['url']&&explode('?',$url,2)[0]!==$auth)return $args;
+    $remaining=($settings['deadline']??0)-$now;if($remaining<=0)llsd_fail('CYCLE_EXPIRED');
+    $timeout=$args['timeout']??20;if(!is_numeric($timeout)||!is_finite((float)$timeout)||(float)$timeout<=0)$timeout=20;
+    $args['timeout']=min(20,$remaining,(float)$timeout);$args['redirection']=0;$args['blocking']=true;
+    return $args;
+}
 function llsd_observed_page($settings,$page,$call){$seen=null;$count=0;$error=null;$hook=static function($res,$context,$class,$args,$url)use($settings,$page,&$seen,&$count,&$error){
     if($context!=='response'||$url!==$settings['url'])return;++$count;
-    try{if($count!==1||($args['method']??null)!=='POST'||is_wp_error($res)||!in_array(wp_remote_retrieve_response_code($res),[200,'200'],true))llsd_fail('HTTP_PAGE_ERROR');
+    try{if($count!==1||($args['method']??null)!=='POST'||!is_numeric($args['timeout']??null)||$args['timeout']<=0||$args['timeout']>20||($args['redirection']??null)!==0||($args['blocking']??null)!==true||is_wp_error($res)||!in_array(wp_remote_retrieve_response_code($res),[200,'200'],true))llsd_fail('HTTP_PAGE_ERROR');
         $body=json_decode($args['body']??'',true,16,JSON_THROW_ON_ERROR);if(($body['pageNumber']??null)!==$page||($body['pageSize']??null)!==1000)llsd_fail('HTTP_PAGE_REQUEST');
         $raw=wp_remote_retrieve_body($res);if(!is_string($raw)||strlen($raw)>20*1024*1024)llsd_fail('HTTP_PAGE_SIZE');
         $seen=json_decode($raw,true,64,JSON_THROW_ON_ERROR);if(!is_array($seen))llsd_fail('HTTP_PAGE_JSON');
     }catch(Throwable $e){$error=llsd_code($e);}
-};add_action('http_api_debug',$hook,PHP_INT_MAX,5);try{$native=$call();}finally{remove_action('http_api_debug',$hook,PHP_INT_MAX);}if($error||$count!==1||!is_array($seen))llsd_fail($error?:'HTTP_PAGE_NOT_OBSERVED');return [$seen,$native];}
+};$limits=static function($args,$url)use($settings){return llsd_http_limits($args,$url,$settings,time());};
+add_filter('http_request_args',$limits,PHP_INT_MAX,2);add_action('http_api_debug',$hook,PHP_INT_MAX,5);
+try{$native=$call();}finally{remove_action('http_api_debug',$hook,PHP_INT_MAX);remove_filter('http_request_args',$limits,PHP_INT_MAX);}if($error||$count!==1||!is_array($seen))llsd_fail($error?:'HTTP_PAGE_NOT_OBSERVED');return [$seen,$native];}
 class LLSD_Native_Ajax_End extends RuntimeException {}
 function llsd_native_page($page){
     // Capture wp_send_json using documented WP Ajax die-handler filter. Do not parse or rewrite vendor SQL.
@@ -79,7 +90,7 @@ function llsd_readonly_page($settings,$page){
     $req=new \Ipol\Fivepost\Api\Entity\Request\PickupPoints();$req->setPageNumber($page)->setPageSize(1000);$r=$sdk->pickupPoints($req)->getResponse();if(!$r->getSuccess())llsd_fail('READONLY_PAGE_FAILED');return true;
 }
 function llsd_rows(){global $wpdb;$last=0;$table=$wpdb->base_prefix.'fivepost_pickup_points';if(!preg_match('/\A[A-Za-z0-9_]+\z/D',$table))llsd_fail('DIRECTORY_TABLE');do{
-    $rows=$wpdb->get_results($wpdb->prepare("SELECT point_id,id,full_address,address_country,address_city,address_city_type,address_region,address_region_type,locality_fias_code,ext_status,max_cell_width,max_cell_height,max_cell_length,max_weight,delivery_sl,cash_allowed,card_allowed,loyalty_allowed,rates,is_active,date_sync FROM `$table` WHERE is_active=1 AND point_id>%d ORDER BY point_id LIMIT 500",$last),ARRAY_A);
+    $rows=$wpdb->get_results($wpdb->prepare("SELECT point_id,id,name,partner_name,type,additional,work_hours,address_zip_code,address_street,address_house,address_building,(latitude+0e0) AS latitude,(longitude+0e0) AS longitude,metro_station,last_mile_warehouse_id,last_mile_warehouse_name,timezone,phone,return_allowed,full_address,address_country,address_city,address_city_type,address_region,address_region_type,locality_fias_code,ext_status,max_cell_width,max_cell_height,max_cell_length,max_weight,delivery_sl,cash_allowed,card_allowed,loyalty_allowed,rates,is_active,date_sync FROM `$table` WHERE is_active=1 AND point_id>%d ORDER BY point_id LIMIT 500",$last),ARRAY_A);
     if($wpdb->last_error||!is_array($rows))llsd_fail('DIRECTORY_READ_ERROR');foreach($rows as $r){$i=(int)$r['point_id'];if($i<=$last)llsd_fail('DIRECTORY_ORDER');$last=$i;$d=DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$r['date_sync'],new DateTimeZone('UTC'));if(!$d||$d->format('Y-m-d H:i:s')!==$r['date_sync'])llsd_fail('DIRECTORY_DATE');yield ['projection'=>llsd_db_projection($r),'date_sync_utc'=>$d->getTimestamp()];}
 }while(count($rows)===500);}
 function llsd_begin_ajax(){llsd_admin();try{llsd_require_mutex();$settings=llsd_preflight();$old=llsd_state();$now=time();global $wpdb;$t=$wpdb->base_prefix.'fivepost_pickup_points';$max=$wpdb->get_var("SELECT MAX(date_sync) FROM `$t` WHERE is_active=1");if($wpdb->last_error||($max!==null&&(!is_string($max)||$max>=gmdate('Y-m-d H:i:s',$now))))llsd_fail('DIRECTORY_START_DATE');$s=llsd_cycle_new($old['state'],get_current_user_id(),$now,llsd_random());$s['source']=$settings['binding'];$s['digest_a']=null;$s['digest_b']=null;$s['b_next']=0;llsd_put($old,$s);llsd_admin_release();wp_send_json_success(['cycle'=>$s['cycle'],'stage'=>$s['stage']]);}catch(Throwable $e){llsd_fail_response($e);}}
@@ -127,6 +138,38 @@ require_once __DIR__.'/sync-notice.php';
 // status return; QA can inject a harmless sender. A production mail sender
 // and the scheduler itself require the separate production packaging/demonstration.
 function llsd_notice_tick($sender=null){global $wpdb;$status=llsd_notice_status();if(!is_callable($sender))return ['status'=>$status,'mail'=>'STAGING_SUPPRESSED'];
-    try{$state=llsd_state()['state'];$old=llsd_db_read($wpdb,LLSD_NOTICE_KEY);$due=llsd_notice_due($state,$old['state'],time());if($due===null)return ['status'=>$status,'mail'=>'NOT_DUE'];
-        llsd_put($old,$due,LLSD_NOTICE_KEY);$sent=$sender($due['notice'])===true;$cur=llsd_db_read($wpdb,LLSD_NOTICE_KEY);if(($cur['state']['last_attempt']??null)===$due['last_attempt']){$due['sent']=$sent;llsd_put($cur,$due,LLSD_NOTICE_KEY);}return ['status'=>$status,'mail'=>$sent?'SENT':'FAILED'];
+    try{$state=llsd_state()['state'];$old=llsd_db_read($wpdb,LLSD_NOTICE_KEY);
+        return llsd_notice_dispatch($state,$old['state'],time(),
+            static function($due)use($old){llsd_put($old,$due,LLSD_NOTICE_KEY);},$sender,
+            static function($due)use($wpdb){$cur=llsd_db_read($wpdb,LLSD_NOTICE_KEY);if(($cur['state']['last_attempt']??null)===$due['last_attempt'])llsd_put($cur,$due,LLSD_NOTICE_KEY);});
     }catch(Throwable $e){return ['status'=>$status,'mail'=>'FAILED'];}}
+
+// CLI only, after independently verified host maintenance/quiescence. Never
+// expose an HTTP endpoint that clears an in-flight reservation.
+if(defined('WP_CLI')&&WP_CLI){
+    WP_CLI::add_command('llsd recovery-status',static function(){
+        $s=llsd_state()['state'];
+        WP_CLI::line(wp_json_encode(['phase'=>$s['phase']??'UNVERIFIED','cycle'=>$s['cycle']??null,'inflight'=>$s['inflight']??null,'revision'=>$s['revision']??null]));
+    });
+    WP_CLI::add_command('llsd abandon',static function($args,$assoc){
+        try{
+            if(count($args)!==2||($assoc['workers-drained']??null)!=='CONFIRMED' || !llsd_token($args[0]))llsd_fail('RECOVERY_NOT_AUTHORIZED');
+            llsd_require_mutex();$old=llsd_state();
+            $next=llsd_cycle_abandon($old['state'],$args[0],$args[1]==='NONE'?null:$args[1],true);
+            llsd_put($old,$next);llsd_admin_release();WP_CLI::success('FAILED; 5Post remains blocked until a new full verified cycle.');
+        }catch(Throwable $e){WP_CLI::error(llsd_code($e));}
+    });
+    WP_CLI::add_command('llsd invalidate-rollback',static function($args,$assoc){
+        try{
+            if(!defined('LLSD_ROLLBACK_HOLD')||count($args)!==1||($assoc['workers-drained']??null)!=='CONFIRMED')llsd_fail('RECOVERY_NOT_AUTHORIZED');
+            llsd_require_mutex();$old=llsd_state();$next=llsd_rollback_invalidate($old['state'],$args[0],true);
+            llsd_put($old,$next);llsd_admin_release();WP_CLI::success('FAILED; fresh verification required.');
+        }catch(Throwable $e){WP_CLI::error(llsd_code($e));}
+    });
+    WP_CLI::add_command('llsd notice-probe',static function(){
+        WP_CLI::line(wp_json_encode(llsd_notice_probe(time())));
+    });
+    WP_CLI::add_command('llsd notice-status',static function(){
+        WP_CLI::line(wp_json_encode(llsd_notice_tick()));
+    });
+}

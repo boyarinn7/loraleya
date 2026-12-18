@@ -45,3 +45,21 @@ function llsd_cycle_page_failed($s,$id,$who,$request,$code) {
 }
 // VERIFIED transition is deliberately isolated in sync-double-scan.php and
 // requires the approved double-scan and final DB comparison.
+
+// Recovery never resumes an interrupted mutation or certifies existing rows.
+// The proof flag is provided only by the separately authorized host procedure;
+// it is NOT inferred from elapsed time or a free MySQL mutex.
+function llsd_cycle_abandon($s,$cycle,$request,$quiescent){
+    if($quiescent!==true||!is_array($s)||($s['schema']??null)!==1||($s['phase']??null)!=='UPDATING'
+        ||!llsd_token($cycle)||($s['cycle']??null)!==$cycle||!array_key_exists('inflight',$s)
+        ||$s['inflight']!==$request||($request!==null&&!llsd_token($request)))llsd_fail('RECOVERY_NOT_AUTHORIZED');
+    $s['phase']='FAILED';$s['stage']='STOPPED';$s['error']='OPERATOR_ABANDONED';$s['inflight']=null;
+    return $s;
+}
+
+// Separate rollback invalidation, only with host quiescence and exact revision.
+function llsd_rollback_invalidate($s,$revision,$quiescent){
+    if($quiescent!==true||!is_array($s)||($s['schema']??null)!==1||!llsd_token($revision)||($s['revision']??null)!==$revision
+        ||!array_key_exists('inflight',$s)||$s['inflight']!==null)llsd_fail('RECOVERY_NOT_AUTHORIZED');
+    $s['phase']='FAILED';$s['stage']='STOPPED';$s['error']='ROLLBACK_INVALIDATED';return $s;
+}

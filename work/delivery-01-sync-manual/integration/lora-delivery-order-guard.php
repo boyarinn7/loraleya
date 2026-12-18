@@ -33,6 +33,7 @@ function llodg_relevant($data, $order = null) {
 }
 function llodg_verify($data, $order = null) {
     // Deliberately do not use an allow-by-default filter or trust a client flag.
+    if (defined('LLSD_ROLLBACK_HOLD')) return false;
     if (!is_callable('ll_delivery_r2_verify_checkout') || !is_callable('llsd_order_generation_ok')) return false;
     try {
         return llsd_order_generation_ok($data) === true && ll_delivery_r2_verify_checkout($data, $order) === true;
