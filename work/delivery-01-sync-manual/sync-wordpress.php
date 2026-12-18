@@ -91,16 +91,22 @@ function llsd_http_limits($args,$url,$settings,$now){
     $args['timeout']=min(20,$remaining,(float)$timeout);$args['redirection']=0;$args['blocking']=true;
     return $args;
 }
-function llsd_observed_page($settings,$page,$call){$seen=null;$count=0;$error=null;$hook=static function($res,$context,$class,$args,$url)use($settings,$page,&$seen,&$count,&$error){
+function llsd_observed_page($settings,$page,$call,$readonly=false){$seen=null;$count=0;$error=null;$http_failure=null;$hook=static function($res,$context,$class,$args,$url)use($settings,$page,&$seen,&$count,&$error,&$http_failure){
     if($context!=='response'||$url!==$settings['url'])return;++$count;
-    try{if($count!==1||($args['method']??null)!=='POST'||!is_numeric($args['timeout']??null)||$args['timeout']<=0||$args['timeout']>20||($args['redirection']??null)!==0||($args['blocking']??null)!==true||is_wp_error($res)||!in_array(wp_remote_retrieve_response_code($res),[200,'200'],true))llsd_fail('HTTP_PAGE_ERROR');
+    try{if($count!==1||($args['method']??null)!=='POST'||!is_numeric($args['timeout']??null)||$args['timeout']<=0||$args['timeout']>20||($args['redirection']??null)!==0||($args['blocking']??null)!==true)llsd_fail('HTTP_PAGE_ERROR');
         $body=json_decode($args['body']??'',true,16,JSON_THROW_ON_ERROR);if(($body['pageNumber']??null)!==$page||($body['pageSize']??null)!==1000)llsd_fail('HTTP_PAGE_REQUEST');
+        if(is_wp_error($res))llsd_fail('HTTP_PAGE_ERROR');
+        $status=wp_remote_retrieve_response_code($res);
+        if(!in_array($status,[200,'200'],true)){$http_failure=llsd_readonly_http_code($status);llsd_fail('HTTP_PAGE_ERROR');}
         $raw=wp_remote_retrieve_body($res);if(!is_string($raw)||strlen($raw)>20*1024*1024)llsd_fail('HTTP_PAGE_SIZE');
         $seen=json_decode($raw,true,64,JSON_THROW_ON_ERROR);if(!is_array($seen))llsd_fail('HTTP_PAGE_JSON');
     }catch(Throwable $e){$error=llsd_code($e);}
 };$limits=static function($args,$url)use($settings){return llsd_http_limits($args,$url,$settings,time());};
 add_filter('http_request_args',$limits,PHP_INT_MAX,2);add_action('http_api_debug',$hook,PHP_INT_MAX,5);
-try{$native=$call();}finally{remove_action('http_api_debug',$hook,PHP_INT_MAX);remove_filter('http_request_args',$limits,PHP_INT_MAX);}if($error||$count!==1||!is_array($seen))llsd_fail($error?:'HTTP_PAGE_NOT_OBSERVED');return [$seen,$native];}
+$caught=null;try{$native=$call();}catch(Throwable $e){$caught=$e;}finally{remove_action('http_api_debug',$hook,PHP_INT_MAX);remove_filter('http_request_args',$limits,PHP_INT_MAX);}
+if($readonly&&$count===1&&$http_failure!==null&&$error==='HTTP_PAGE_ERROR')llsd_fail($http_failure);
+if($caught!==null)throw $caught;
+if($error||$count!==1||!is_array($seen))llsd_fail($error?:'HTTP_PAGE_NOT_OBSERVED');return [$seen,$native];}
 class LLSD_Native_Ajax_End extends RuntimeException {}
 function llsd_native_page($page){
     // Capture wp_send_json using documented WP Ajax die-handler filter. Do not parse or rewrite vendor SQL.
@@ -110,6 +116,12 @@ function llsd_native_page($page){
     try{do_action(LLSD_NATIVE_AJAX);}catch(LLSD_Native_Ajax_End $e){$ended=true;}
     finally{remove_filter('wp_die_ajax_handler',$filter,PHP_INT_MAX);unset($GLOBALS['llsd_native_inside']);$_POST=$old;$raw='';while(ob_get_level()>$level)$raw=ob_get_clean().$raw;}
     if(!$ended)llsd_fail('NATIVE_PAGE_NOT_COMPLETED');global $wpdb;if($wpdb->last_error)llsd_fail('NATIVE_DB_WRITE_ERROR');$r=json_decode($raw,true,16,JSON_THROW_ON_ERROR);if(!is_array($r)||($r['ans']??null)!==true)llsd_fail('NATIVE_PAGE_FAILED');return $r;
+}
+function llsd_readonly_http_code($code){
+    if(is_int($code)||(is_string($code)&&preg_match('/\A[0-9]{3}\z/D',$code))){
+        $n=(int)$code;if($n>=300&&$n<=599)return 'READONLY_HTTP_'.$n;
+    }
+    return 'READONLY_PAGE_FAILED';
 }
 function llsd_readonly_page($settings,$page){
     $sdk=new \Ipol\Fivepost\Api\Sdk(new \Ipol\Fivepost\Api\Adapter\CurlAdapter(15,false),'',null,$settings['mode']);
@@ -126,16 +138,32 @@ add_action('wp_ajax_llsd_begin','llsd_begin_ajax');
 function llsd_step_ajax(){llsd_admin();$request=null;$cycle=null;$who=get_current_user_id();try{
     llsd_require_mutex();$cycle=$_POST['cycle']??null;if(!llsd_token($cycle))llsd_fail('CYCLE_TOKEN');$before=llsd_state();$s=$before['state'];if(!llsd_cycle_owner($s,$cycle,$who))llsd_fail('CYCLE_OWNER');
     $request=llsd_random();$which=$s['stage']==='PAGES'?'A':'B';$page=$which==='A'?$s['next']:$s['b_next'];
+    if($which==='B'&&($wait=llsd_verify_retry_delay($s,time()))>0){
+        llsd_admin_release();wp_send_json_success(['phase'=>'UPDATING','stage'=>'VERIFY','retry_after'=>$wait,'page'=>$page,'code'=>$s['error']??'READONLY_RETRY']);
+    }
+
     $claimed=$which==='A'?llsd_cycle_claim($s,$cycle,$who,$page,$request):llsd_cycle_verify_claim($s,$cycle,$who,$request);llsd_put($before,$claimed);
     $settings=llsd_cycle_settings($claimed);[$prior,$key,$m,$field]=llsd_manifest_record($claimed,$which,$page);
-    [$raw,$native]=llsd_observed_page($settings,$page,$which==='A'?fn()=>llsd_native_page($page):fn()=>llsd_readonly_page($settings,$page));
+    try{[$raw,$native]=llsd_observed_page($settings,$page,$which==='A'?fn()=>llsd_native_page($page):fn()=>llsd_readonly_page($settings,$page),$which==='B');}
+    catch(Throwable $e){
+        // The SDK/HTTP call has returned and the observation hooks are removed.
+        // Retry only confirmed transient HTTP errors from read-only B, before any manifest write.
+        if($which==='B'&&llsd_mutex_held()){
+            $cur=llsd_state();$retry=llsd_verify_retry($cur['state'],$cycle,$who,$request,llsd_code($e),time());
+            if($retry!==null){
+                llsd_put($cur,$retry);llsd_admin_release();
+                wp_send_json_success(['phase'=>'UPDATING','stage'=>'VERIFY','retry_after'=>llsd_verify_retry_delay($retry,time()),'page'=>$page,'code'=>$retry['error']]);
+            }
+        }
+        throw $e;
+    }
     if(!llsd_mutex_held())llsd_fail('MUTEX_LOST');$m=llsd_manifest_page($m,$page,$raw,'llsd_source_projection');
     if($which==='A'&&(($native['pgn']??null)!==$m['next']||($native['tot']??null)!==$m['total_pages']||($native['isl']??null)!==$m['last']))llsd_fail('NATIVE_PAGE_DISAGREES');
     llsd_put($prior,['schema'=>1,'cycle'=>$cycle,'manifest'=>$m],$key);
     $current=llsd_state();$s=$current['state'];if(!llsd_cycle_is_claim($s,$cycle,$who,$request))llsd_fail('PAGE_CLAIM_LOST');$s[$field]=llsd_fingerprint($m);
     llsd_cycle_settings($s);
     if($which==='A')$next=llsd_cycle_page_done($s,$cycle,$who,$request,$m);
-    elseif(!$m['last']){$next=$s;$next['b_next']=$m['next'];$next['inflight']=null;}
+    elseif(!$m['last']){$next=$s;$next['b_next']=$m['next'];$next['inflight']=null;$next['b_retry_count']=0;$next['b_retry_not_before']=0;$next['error']=null;}
     else{$a=llsd_manifest_complete_record($s,'A');$moment=time();$next=llsd_cycle_publish($s,$cycle,$who,$request,llsd_random(),$a,$m,llsd_rows(),$moment);if(!llsd_mutex_held()||time()-$s['started']>1800)llsd_fail('VERIFY_TIMEOUT_OR_MUTEX_LOST');llsd_cycle_settings($s);$next['last_verified_full_sync']=time();}
     llsd_put($current,$next);llsd_admin_release();wp_send_json_success(['phase'=>$next['phase'],'stage'=>$next['stage'],'page'=>$m['next'],'total'=>$m['total_pages']]);
 }catch(Throwable $e){try{if($request&&llsd_mutex_held()){$cur=llsd_state();if(llsd_cycle_is_claim($cur['state'],$cycle,$who,$request))llsd_put($cur,llsd_cycle_page_failed($cur['state'],$cycle,$who,$request,llsd_code($e)));}}catch(Throwable $ignored){}llsd_fail_response($e);}}
@@ -156,7 +184,7 @@ function llsd_admin_page(){if(!current_user_can('manage_woocommerce'))return;try
     $start=!is_array($s)||in_array($s['phase']??null,['UNVERIFIED','VERIFIED','FAILED'],true)&&($s['inflight']??null)===null;
     echo '<div class="wrap"><h1>Проверяемое обновление 5Post</h1><p>Состояние: '.esc_html($p['notice']).'</p><p>Во время обновления 5Post недоступен. Остальные способы доставки сохраняются.</p><button class="button button-primary" id="llsd-start" '.(($start||$resume)?'':'disabled').'>'.($resume?'Продолжить проверку':'Обновить и проверить').'</button><p id="llsd-progress" role="status" aria-live="polite"></p></div>';
     $config=['ajax'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('llsd_manual_sync'),'resume'=>$resume?$s['cycle']:null];
-    echo '<script>(function(){const c='.wp_json_encode($config,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).';const b=document.getElementById("llsd-start"),out=document.getElementById("llsd-progress");async function ask(action,extra={}){const body=new URLSearchParams({action,nonce:c.nonce,...extra});const r=await fetch(c.ajax,{method:"POST",credentials:"same-origin",body});const j=await r.json();if(!r.ok||!j.success)throw Error(j.data?.code||"Ошибка запроса");return j.data;} b.addEventListener("click",async()=>{b.disabled=true;try{const cycle=c.resume||(await ask("llsd_begin")).cycle;for(let i=0;i<500;i++){const r=await ask("llsd_step",{cycle});out.textContent=(r.stage==="PAGES"?"Загрузка":"Проверка")+": "+r.page+" / "+r.total;if(r.phase==="VERIFIED"){out.textContent="Справочник полностью сверён. Обновление подтверждено.";return;}}throw Error("Достигнут предел проверки");}catch(e){out.textContent="Обновление не подтверждено: "+e.message+". Обновите страницу для проверки состояния.";}});})();</script>';
+    echo '<script>(function(){const c='.wp_json_encode($config,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).';const b=document.getElementById("llsd-start"),out=document.getElementById("llsd-progress");async function ask(action,extra={}){const body=new URLSearchParams({action,nonce:c.nonce,...extra});const r=await fetch(c.ajax,{method:"POST",credentials:"same-origin",body});const j=await r.json();if(!r.ok||!j.success)throw Error(j.data?.code||"Ошибка запроса");return j.data;} b.addEventListener("click",async()=>{b.disabled=true;try{const cycle=c.resume||(await ask("llsd_begin")).cycle;for(let i=0;i<500;i++){const r=await ask("llsd_step",{cycle});if(r.retry_after!==undefined){out.textContent="Повтор чтения страницы "+(r.page+1)+": "+r.code+". Пауза "+r.retry_after+" с.";await new Promise(resolve=>setTimeout(resolve,(r.retry_after+1)*1000));continue;}out.textContent=(r.stage==="PAGES"?"Загрузка":"Проверка")+": "+r.page+" / "+r.total;if(r.phase==="VERIFIED"){out.textContent="Справочник полностью сверён. Обновление подтверждено.";return;}}throw Error("Достигнут предел проверки");}catch(e){out.textContent="Обновление не подтверждено: "+e.message+". Обновите страницу для проверки состояния.";}});})();</script>';
 }
 add_action('admin_notices',static function(){if(!current_user_can('manage_woocommerce'))return;try{$s=llsd_state()['state'];$p=llsd_policy($s,time());$notice=$p['notice'];}catch(Throwable $e){$notice='STATE_ERROR';}if($notice==='OK')return;echo '<div class="notice notice-warning"><p>5Post: '.esc_html($notice).'. <a href="'.esc_url(admin_url('admin.php?page=llsd-manual')).'">Проверяемое обновление справочника</a>.</p></div>';});
 // Independent host scheduler calls this function. Staging never sends real mail.

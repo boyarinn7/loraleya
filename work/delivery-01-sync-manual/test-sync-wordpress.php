@@ -44,6 +44,11 @@ check(!llsd_cron_callbacks_safe([10=>[['function'=>$blocker]]],__FILE__,$sha),'d
 check(!llsd_cron_callbacks_safe($only+[10=>[['function'=>'unknown_writer']]],__FILE__,$sha),'additional cron callback denied');
 $hook='other_event';$wrong=static function()use($hook){};
 check(!llsd_cron_callbacks_safe([PHP_INT_MIN=>[['function'=>$wrong]]],__FILE__,$sha),'wrong captured hook denied');
+rejects(fn()=>llsd_observed_page($settings,0,function()use($a,$settings){observed(['code'=>429,'body'=>''], $a,$settings['url']);throw new RuntimeException('fixture SDK failure');},true),'READONLY_HTTP_429','observed read-only HTTP code survives SDK exception');
+rejects(fn()=>llsd_observed_page($settings,0,function()use($a,$settings){observed(['code'=>503,'body'=>''], $a,$settings['url']);throw new DomainException('NATIVE_PAGE_FAILED');}),'NATIVE_PAGE_FAILED','native error still not retry-classified');
+check(llsd_readonly_http_code(429)==='READONLY_HTTP_429','safe HTTP status emitted');
+check(llsd_readonly_http_code('503')==='READONLY_HTTP_503','numeric string status accepted');
+check(llsd_readonly_http_code('private API response')==='READONLY_PAGE_FAILED','arbitrary response text never emitted');
 require __DIR__.'/integration/lora-delivery-sync-rollback-hold.php';
 check(defined('LLSD_ROLLBACK_HOLD')&&!llsd_paths_ready(),'rollback blocks controller readiness');
 check(apply_filters('pre_schedule_event',null,(object)['hook'=>LLSD_NATIVE_CRON])===false,'rollback suppresses native scheduling');

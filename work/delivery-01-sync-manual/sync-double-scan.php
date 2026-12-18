@@ -15,6 +15,24 @@ function llsd_cycle_verify_claim($s,$id,$who,$request) {
     if (!llsd_cycle_owner($s,$id,$who)||($s['stage']??null)!=='VERIFY'||$s['inflight']!==null||!llsd_token($request)) llsd_fail('VERIFY_NOT_RESERVED');
     $s['inflight']=$request;return $s;
 }
+// A stopped read-only B request may be retried, at most twice per page.
+// No A retry, no timeout takeover, no certification, no manifest mutation.
+function llsd_verify_retry_delay($s,$now){
+    $when=$s['b_retry_not_before']??0;
+    if(!is_int($when)||!is_int($now))llsd_fail('VERIFY_RETRY_STATE');
+    return max(0,$when-$now);
+}
+function llsd_verify_retry($s,$id,$who,$request,$code,$now){
+    if(!llsd_cycle_is_claim($s,$id,$who,$request)||($s['stage']??null)!=='VERIFY'
+        ||!in_array($code,['READONLY_HTTP_429','READONLY_HTTP_500','READONLY_HTTP_502','READONLY_HTTP_503','READONLY_HTTP_504'],true))return null;
+    $attempt=$s['b_retry_count']??0;
+    if(!is_int($attempt)||$attempt<0||$attempt>=2||!is_int($now)||$now<$s['started'])return null;
+    $delay=$attempt===0?15:45;
+    if($now+$delay>=$s['started']+1800)return null;
+    $s['b_retry_count']=$attempt+1;$s['b_retry_not_before']=$now+$delay;
+    $s['inflight']=null;$s['error']=$code;
+    return $s;
+}
 /* Must be called under the committed verification reservation, after reading
  * both independently stored manifests and the complete active DB projection.
  * No caller-supplied success flag. Persist returned state with exact-byte CAS. */

@@ -22,4 +22,16 @@ rejects(fn()=>llsd_cycle_publish($s,$cycle,6,$req,$gen,$a,$b,$rows,1901),'VERIFY
 $done=llsd_cycle_publish($s,$cycle,6,$req,$gen,$a,$b,$rows,105);
 check(llsd_policy($done,105)['allow']&&$done['generation']===$gen&&$done['last_verified_full_sync']===105,'only successful double comparison publishes generation');
 check($s['last_verified_full_sync']===null,'original prior state immutable');
+// Read-only verification retry must preserve all evidence and reservation rules.
+$retry=llsd_verify_retry($s,$cycle,6,$req,'READONLY_HTTP_429',105);
+check($retry!==null&&$retry['inflight']===null&&$retry['phase']==='UPDATING'&&!llsd_policy($retry,105)['allow'],'temporary read-only rejection pauses with checkout blocked');
+check(llsd_verify_retry_delay($retry,105)===15&&llsd_verify_retry_delay($retry,120)===0,'first wait enforced');
+check($retry['last_verified_full_sync']===$s['last_verified_full_sync']&&$retry['next']===$s['next'],'retry does not certify or advance page');
+check(llsd_verify_retry($s,$cycle,6,$req,'READONLY_HTTP_403',105)===null,'access failure never retries');
+check(llsd_verify_retry($s,$cycle,6,$gen,'READONLY_HTTP_503',105)===null,'different request denied');
+check(llsd_verify_retry(array_replace($s,['stage'=>'PAGES']),$cycle,6,$req,'READONLY_HTTP_503',105)===null,'native mutation never retried');
+$retry2=llsd_verify_retry(llsd_cycle_verify_claim($retry,$cycle,6,$req),$cycle,6,$req,'READONLY_HTTP_503',120);
+check($retry2['b_retry_count']===2&&llsd_verify_retry_delay($retry2,120)===45,'second wait bounded');
+check(llsd_verify_retry(llsd_cycle_verify_claim($retry2,$cycle,6,$req),$cycle,6,$req,'READONLY_HTTP_503',165)===null,'retry budget exhausted');
+check(llsd_verify_retry($s,$cycle,6,$req,'READONLY_HTTP_429',1890)===null,'cycle deadline remains binding');
 echo "TOTAL $n PASS\n";
