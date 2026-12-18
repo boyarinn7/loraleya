@@ -91,3 +91,31 @@ PRODUCTION_CHECKOUT_INTERACTION=NOT_TESTED_READONLY_SCOPE
 ORDER_SUBMIT_VALIDATION=NOT_TESTED_PROHIBITED
 FULL_ACCEPTANCE=HOLD
 Available authorized tests completed. Executor next: correct D01, investigate D04, assess D02/D03, provide safe guest test access and source identity; then request targeted retest of affected paths only. No repeated tariff geography, mobile/cart or commercial regression without a change affecting them. Production checkout requires a separately approved safe testing strategy; no creation of orders or mutation authorized here. QA library retained on qa/automated-tests; store code untouched.
+
+
+## Independent acceptance of installed locality checkout — 18.12.2026
+TASK_ID=LORA-DELIVERY-01; QA_LOCALITY_STAGING=PASS_SCOPED; PRODUCTION=NOT_AUTHORIZED.
+Runner: `qa/delivery_locality_acceptance.py`, commit `7bc94aa15589196b9af5d40c975635075066b775`, blob `7efb10d51d9e059ad6a368e027ba72977c4eb914`. Candidate reviewed before installation: `6ddb49eadd3ad8337aa9d754dd45402f8f4e295d`; GitHub Actions run 50151057803, job 154648551105 independently read: PHP syntax 5 files OK, 62 PHP model tests PASS, 21 JS model tests PASS; 7 manifest entries matched. Prior independent delta model 5 PASS / 1 FAIL (stale displayed total during simulated lookup failure when native checkout events omitted). Executor reported installation and initial Owner PASS; actual guarded checkout displayed working locality/receipt/interface markers. Installed server file hashes not independently read back in this live run.
+
+### Actual staging evidence
+Owner supplied complete Acer PowerShell console (SHA256 of supplied text bytes: `cffa4a4fa0bacd368a80cf190560c70a8f77eb3f666e7310768aa69b132726ee`). The first two attempts stopped before site navigation (Windows DPAPI timeout then bundled Chromium launch timeout); successful run used installed Chrome in isolated Playwright context, DPAPI timeout 120s and browser launch timeout 180s. No change to network/submit guards. These startup failures are local QA environment issues, not website failures.
+
+Baseline read-only cart: 39/418 qty1 + 50/718 qty1, subtotal 2880 RUB.
+
+| Case | Result | Observed evidence |
+|---|---|---|
+| A01_AUTO_REGION_AND_250 | PASS | Saint Petersburg lookup UNIQUE/1; hidden region Санкт-Петербург город; confirmed receipt unlocks map; point 3165b19c-112d-4d04-bc44-98547185f144 zone3; delivery 250, total 3130. |
+| A02_CHANGE_PVZ | PASS | Distinct point 3a8f8c7b-f84d-42f9-8c24-6c5d65eb854b zone3; confirmed 250, total 3130. |
+| A03_LOOKUP_FAILURE_AFTER_CONFIRMED | PASS | Exactly one simulated 503 on llra_lookup in the browser only after confirmed 250; switch to Kazan. While city remains focused and after blur: token/receipt/UUID/zone absent, map hidden and locked, summary pending, total 2880 (old 250 removed); 3 successful checkout reviews. The previous P1 stale-display concern did not reproduce in actual WooCommerce integration. |
+| A04_MOSCOW_OBLAST_FREE | PASS | Ramenskoye UNIQUE/1, hidden region Московская область; point 5f593611-1403-4b39-aa2b-aed64918c9b8 zone2; confirmed summary Бесплатно, total 2880. |
+| A05_SWITCH_CARRIER | PASS | 5Post -> CDEK: manual region visible, old UUID/zone/token/receipt and pickup-derived address cleared; manager delivery summary, total 2880. Return to 5Post: fresh token/receipt, hidden region, no old point/zone, pending summary. |
+| A06_AMBIGUOUS_LOCALITY | PASS | Берёзовка AMBIGUOUS, 4 distinct option labels, no auto-selection/old point; explicit first option resolves Березовка, Красноярский край, subsequent review receipt ready and pending delivery. |
+| A07_ERROR_LINK_DESKTOP | PASS | Synthetic client-side region error decorated and redirected to #billing_city_field; actual focus and visibility true, no horizontal overflow. |
+| A08_ERROR_LINK_MOBILE_VIEWPORT | PASS | Same synthetic error at 390x844 viewport: correct target, actual focus, visible field, no horizontal overflow. Not physical mobile device or real submit validation. |
+
+Final console: LOCALITY_ACCEPTANCE_SUMMARY {"PASS": 8, "FAIL": 0, "HOLD": 0} EXPECTED 8 LOOKUPS 5 REVIEWS 21 MAP 13 FAULT_INJECTIONS 1 JS_ERRORS 0 HTTP_ERRORS 0 BLOCKED 0. All 21 checkout reviews and 13 map AJAX responses HTTP 200; no observed PHP warning markers. The intentionally injected 503 is not a real server HTTP error and is counted separately. CART_PRESERVED True (exact cart fingerprints). No order submission, no order 1048 access, payments, shipments, production requests or cart mutations by this runner. No full server log access.
+
+### Disposition and remaining scope
+- Targeted installed locality/UI and 0/250 checkout review acceptance: **PASS (8/8)**. D02 separate delivery summary and the targeted D03 region automation now PASS in tested flows. QA-L01/02 manual-switch and async lookup concerns resolved in exercised flow; previous independent model omission of native events is not a verified live defect. P0 aggregate total consistency addressed in source/isolated executor CI; no actual order created to test before-save callbacks. No need to rerun these eight or previously proven broad commerce scenarios without relevant changes.
+- This is not full end-to-end order acceptance or production migration approval. Exact installed MU source hashes, actual before-save/Store API behavior, wrong-region PVZ tamper against live review, same-region tuple ambiguity on actual directory, Moscow city on new adapter (Moscow oblast free tested here), fresh guest, and real-device mobile remain outside this run; relevant negative PHP models were verified in CI, but do not replace runtime validation. Prior privacy-link finding not retested here. Yandex address search remains deferred by Owner (separate from simulated locality directory lookup).
+- SB-D04 directory complete-cycle/freshness warning remains OPEN; no new automatic refresh or cron approval. Preserve seven-day rejection and independent guard. Production readiness/installation only with GA/SB and separate Owner decision. No repeated inventory or tariff discovery.
