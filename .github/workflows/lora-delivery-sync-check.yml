@@ -32,3 +32,7 @@ jobs:
         run: php test-sync-state-policy.php
       - name: Page and DB evidence model
         run: php test-sync-manifest.php
+      - name: Cycle reservations and CAS model
+        run: php test-sync-cycle.php
+      - name: Semantic source and DB projection
+        run: php test-sync-projection.php
