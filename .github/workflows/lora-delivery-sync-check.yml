@@ -27,7 +27,7 @@ jobs:
         run: php -v
       - name: PHP syntax
         run: |
-          for file in *.php; do php -l "$file"; done
+          for file in *.php integration/*.php; do php -l "$file"; done
       - name: State and generation model
         run: php test-sync-state-policy.php
       - name: Page and DB evidence model
@@ -36,3 +36,11 @@ jobs:
         run: php test-sync-cycle.php
       - name: Semantic source and DB projection
         run: php test-sync-projection.php
+      - name: Double scan and verification policy
+        run: php test-sync-double-scan.php
+      - name: WordPress hook boundary model
+        run: php test-sync-wordpress.php
+      - name: Independent generation guard delta
+        run: php test-sync-order-guard.php
+      - name: Notice throttle model
+        run: php test-sync-notice.php

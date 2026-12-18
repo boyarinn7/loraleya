@@ -43,5 +43,5 @@ function llsd_cycle_page_failed($s,$id,$who,$request,$code) {
     $s['phase']='FAILED';$s['stage']='STOPPED';$s['error']=$code;$s['inflight']=null;
     return $s;
 }
-// There is deliberately no VERIFIED transition at this checkpoint. It needs
-// the approved proof of a coherent source snapshot and the final DB comparison.
+// VERIFIED transition is deliberately isolated in sync-double-scan.php and
+// requires the approved double-scan and final DB comparison.
