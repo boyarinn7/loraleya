@@ -27,3 +27,10 @@ SB approval `14987c0feba1d396fd37b09ff18f43afbaf0b376`, `sb/reviews/LORA-DELIVER
 - Explicit CLI-only abandon/invalidate transitions under externally verified worker drain, exact owner tokens/revision and CAS; no time-based takeover, no certification on recovery. Standalone staging rollback hold retains independent gating. See RECOVERY-AND-QA.md.
 - Shared notification dispatch and synthetic no-email host scheduler probe. Actual independent scheduler/CLI availability not verified. Production sender/config and transfer package still HOLD.
 - Earlier accepted delivery remains unchanged. Scope of this checkpoint remains SB-D04; awaiting independent QA and successful CI. No site or API actions.
+
+
+## Checkpoint 5 — targeted staging compatibility
+- On test, initial state UNVERIFIED, controller and independent order guard loaded, native AJAX priority 10, PHP UTC. Runtime preflight stopped before refresh with RUNTIME_CONTRACT_UNVERIFIED because the existing staging guard registers a harmless early cron blocker.
+- The owner supplied exact existing `loraleya-5post-test-guard.php` 1.0.1 for read-only inspection (SHA256 b15a3c04bbb216dbf6b76717d0ad6636e9aa0e5b9ed08fbe124c8ede9df288f0). Its cron closure calls remove_all_actions on the captured hook. No source copy published. Keep this existing guard unchanged, including HTTP allowlist and other cron/order protections.
+- New preflight permits either an empty dedicated directory cron hook or exactly the inspected static earliest-priority blocker with verified origin, capture, and file digest. Unknown callback, changed guard, extra callback, or native writer remain denied. This test-only trust check is not a dependency on vendor SQL or source text; a changed staging safety file deliberately fails closed. Production adaptation remains separate.
+- Seven addressed model assertions added. Previous accepted delivery code and controller mutation paths unchanged. Staging installation and real cycle QA remain pending.

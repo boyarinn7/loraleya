@@ -28,10 +28,38 @@ function llsd_settings(){
     return ['key'=>$key,'mode'=>$mode,'binding'=>hash_hmac('sha256',$mode."\0".$key,wp_salt('auth')),
         'url'=>($mode==='TEST'?'https://api-preprod-omni.x5.ru':'https://api-omni.x5.ru').'/api/v1/pickuppoints/query'];
 }
+// A staging protection callback is not an updater. Recognize only the
+// separately reviewed test guard; never allow arbitrary callbacks or disable it.
+// The fingerprint is of our existing staging safety module, not 5Post vendor code.
+function llsd_known_test_blocker($callback,$priority,$guard_file,$guard_sha){
+    if($priority!==PHP_INT_MIN||!($callback instanceof Closure)||!is_string($guard_file)||!is_file($guard_file))return false;
+    $ref=new ReflectionFunction($callback);
+    if(!$ref->isStatic()||realpath((string)$ref->getFileName())!==realpath($guard_file))return false;
+    $captured=$ref->getStaticVariables();
+    return $captured===['hook'=>LLSD_NATIVE_CRON]&&hash_equals($guard_sha,(string)hash_file('sha256',$guard_file));
+}
+function llsd_cron_callbacks_safe($callbacks,$guard_file,$guard_sha){
+    if(!is_array($callbacks))return false;
+    $count=0;
+    foreach($callbacks as $priority=>$items){
+        if(!is_array($items))return false;
+        foreach($items as $item){
+            if(++$count>1||!is_array($item)||!llsd_known_test_blocker($item['function']??null,$priority,$guard_file,$guard_sha))return false;
+        }
+    }
+    return true;
+}
+function llsd_cron_quiescent(){
+    global $wp_filter;
+    if(has_action(LLSD_NATIVE_CRON)===false)return true;
+    if(!defined('WPMU_PLUGIN_DIR')||!(($wp_filter[LLSD_NATIVE_CRON]??null) instanceof WP_Hook))return false;
+    return llsd_cron_callbacks_safe($wp_filter[LLSD_NATIVE_CRON]->callbacks,WPMU_PLUGIN_DIR.'/loraleya-5post-test-guard.php',
+        'b15a3c04bbb216dbf6b76717d0ad6636e9aa0e5b9ed08fbe124c8ede9df288f0');
+}
 function llsd_paths_ready(){
     if(defined('LLSD_ROLLBACK_HOLD')||!class_exists('WordPress\\Fivepost\\Fivepost_WP'))return false;
     $v=\WordPress\Fivepost\Fivepost_WP::getInstance();
-    return has_action(LLSD_NATIVE_AJAX,[$v,'actionWpAjaxForseRenewPoints'])===10&&has_action(LLSD_NATIVE_CRON)===false;
+    return has_action(LLSD_NATIVE_AJAX,[$v,'actionWpAjaxForseRenewPoints'])===10&&llsd_cron_quiescent();
 }
 add_action('plugins_loaded',static function(){if(class_exists('WordPress\\Fivepost\\Fivepost_WP')){
     $v=\WordPress\Fivepost\Fivepost_WP::getInstance();remove_action(LLSD_NATIVE_CRON,[$v,'actionEveryMinuteEvent'],10);

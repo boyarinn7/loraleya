@@ -33,6 +33,17 @@ check(llsd_http_limits($a,$settings['url'],array_replace($settings,['deadline'=>
 check(llsd_http_limits($a,'https://other.invalid/query',$settings,time())===$a,'unrelated traffic unchanged');
 rejects(fn()=>llsd_http_limits($a,$auth,array_replace($settings,['deadline'=>1]),time()),'CYCLE_EXPIRED','expired cycle refuses network call');
 check(apply_filters('http_request_args',$a,$settings['url'])===$a,'temporary HTTP filter removed after error');
+// A synthetic file-origin/capture fixture, not a copy of the owner's test guard.
+$hook=LLSD_NATIVE_CRON;$blocker=static function()use($hook){};
+$sha=hash_file('sha256',__FILE__);$only=[PHP_INT_MIN=>[['function'=>$blocker]]];
+check(llsd_cron_callbacks_safe([],'missing',''),'no registered cron callback accepted');
+check(llsd_cron_callbacks_safe($only,__FILE__,$sha),'reviewed static blocker at earliest priority accepted');
+check(!llsd_cron_callbacks_safe($only,__FILE__,str_repeat('0',64)),'changed guard fingerprint denied');
+check(!llsd_cron_callbacks_safe($only,__DIR__.'/sync-wordpress.php',$sha),'wrong origin denied');
+check(!llsd_cron_callbacks_safe([10=>[['function'=>$blocker]]],__FILE__,$sha),'different priority denied');
+check(!llsd_cron_callbacks_safe($only+[10=>[['function'=>'unknown_writer']]],__FILE__,$sha),'additional cron callback denied');
+$hook='other_event';$wrong=static function()use($hook){};
+check(!llsd_cron_callbacks_safe([PHP_INT_MIN=>[['function'=>$wrong]]],__FILE__,$sha),'wrong captured hook denied');
 require __DIR__.'/integration/lora-delivery-sync-rollback-hold.php';
 check(defined('LLSD_ROLLBACK_HOLD')&&!llsd_paths_ready(),'rollback blocks controller readiness');
 check(apply_filters('pre_schedule_event',null,(object)['hook'=>LLSD_NATIVE_CRON])===false,'rollback suppresses native scheduling');
