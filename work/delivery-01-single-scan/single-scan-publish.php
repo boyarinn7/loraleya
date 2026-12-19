@@ -4,13 +4,14 @@
  * Caller owns a dedicated nonpersistent mysqli connection and the common
  * writer mutex, and has sealed the complete candidate under that mutex.
  */
-require_once __DIR__.'/single-scan-core.php';
+require_once __DIR__.'/single-scan-vendor.php';
 
 final class Lls1AtomicPublisher {
     private mysqli $db;
     private string $live;
     private string $candidate;
     private string $options;
+    private string $tariffs;
     private string $lock;
     private array $columns;
     const STATE_KEY='ll_delivery_sync_state_v2';
@@ -24,7 +25,8 @@ final class Lls1AtomicPublisher {
         foreach($columns as $c) if(!is_string($c)||!preg_match('/\A[a-z][a-z0-9_]*\z/D',$c)) llsd_fail('PUBLISH_COLUMNS');
         $this->db=$db;$this->live=$prefix.'fivepost_pickup_points';
         $this->candidate=$prefix.'llsd_candidate';$this->options=$prefix.'options';
-        $this->lock=$lock;$this->columns=$columns;
+        $this->lock=$lock;$this->columns=$columns;$this->tariffs=$prefix.'fivepost_tarifs';
+        if(!in_array('rates',$columns,true)) llsd_fail('PUBLISH_COLUMNS');
     }
     private function q(string $sql,array $args=[]) {
         $r=$this->db->execute_query($sql,$args);
@@ -45,11 +47,11 @@ final class Lls1AtomicPublisher {
         if((string)$this->scalar('SELECT IS_USED_LOCK(?) = CONNECTION_ID()',[$this->lock])!=='1') llsd_fail('PUBLISH_MUTEX');
     }
     private function schema(): void {
-        $names=[$this->live,$this->candidate,$this->options];
-        $r=$this->rows('SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (?,?,?)',$names);
-        if(count($r)!==3) llsd_fail('PUBLISH_ENGINE');
+        $names=[$this->live,$this->candidate,$this->options,$this->tariffs];
+        $r=$this->rows('SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (?,?,?,?)',$names);
+        if(count($r)!==4) llsd_fail('PUBLISH_ENGINE');
         foreach($r as $x) if(strtoupper((string)$x['ENGINE'])!=='INNODB') llsd_fail('PUBLISH_ENGINE');
-        if((int)$this->scalar('SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE IN (?,?,?)',$names)!==0) llsd_fail('PUBLISH_TRIGGER');
+        if((int)$this->scalar('SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE IN (?,?,?,?)',$names)!==0) llsd_fail('PUBLISH_TRIGGER');
         // Compare all declared fields and types; no implicit defaults or generated fields.
         $s=[];
         foreach([$this->live,$this->candidate] as $t) {
@@ -64,12 +66,12 @@ final class Lls1AtomicPublisher {
             $s[]=$r;
         }
         if($s[0]!==$s[1]) llsd_fail('PUBLISH_SCHEMA_MISMATCH');
-        foreach([[$this->live,'id'],[$this->candidate,'id'],[$this->live,'point_id'],[$this->candidate,'point_id'],[$this->options,'option_name']] as [$t,$key]) {
+        foreach([[$this->live,'id'],[$this->candidate,'id'],[$this->live,'point_id'],[$this->candidate,'point_id'],[$this->options,'option_name'],[$this->tariffs,'tname'],[$this->tariffs,'tarif_id']] as [$t,$key]) {
             $r=$this->rows('SELECT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? GROUP BY INDEX_NAME HAVING MAX(NON_UNIQUE)=0 AND COUNT(*)=1 AND MAX(COLUMN_NAME)=? AND MAX(SUB_PART) IS NULL',[$t,$key]);
             if(!$r) llsd_fail('PUBLISH_UNIQUE_KEY');
         }
         // Do not admit cascade or foreign-key interactions with unreviewed tables.
-        if((int)$this->scalar('SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE (TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (?,?,?) AND REFERENCED_TABLE_NAME IS NOT NULL) OR (REFERENCED_TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IN (?,?,?))',array_merge($names,$names))!==0) llsd_fail('PUBLISH_FOREIGN_KEY');
+        if((int)$this->scalar('SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE (TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (?,?,?,?) AND REFERENCED_TABLE_NAME IS NOT NULL) OR (REFERENCED_TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IN (?,?,?,?))',array_merge($names,$names))!==0) llsd_fail('PUBLISH_FOREIGN_KEY');
     }
     private function state(string $expected): array {
         $r=$this->rows("SELECT option_value,autoload FROM `{$this->options}` WHERE option_name=? FOR UPDATE",[self::STATE_KEY]);
@@ -114,6 +116,40 @@ final class Lls1AtomicPublisher {
         $this->q("UPDATE $live l JOIN $candidate c ON c.id=l.id SET $set WHERE $diff");
         $this->q("INSERT INTO $live ($cols) SELECT $from FROM $candidate c LEFT JOIN $live l ON l.id=c.id WHERE l.id IS NULL");
     }
+
+    private function tariffNames(): array {
+        $names=[];$last='';
+        while(true){
+            $rows=$this->rows("SELECT id,rates FROM `{$this->candidate}` WHERE id>? ORDER BY id LIMIT 500 FOR UPDATE",[$last]);
+            if(!$rows)break;
+            foreach($rows as $r){
+                $last=llsd_uuid($r['id']);
+                foreach(lls1_vendor_tariff_names(json_decode($r['rates'],true,64,JSON_THROW_ON_ERROR)) as $name)$names[$name]=true;
+                if(count($names)>1024)llsd_fail('PUBLISH_TARIFF_COUNT');
+            }
+        }
+        if(!$names)llsd_fail('PUBLISH_TARIFF_EMPTY');
+        return array_keys($names);
+    }
+    private function applyTariffs(array $names): void {
+        // Do not delete/rename existing plans or change settings/tarif_id.
+        // Read exact bytes; a case-insensitive alias is not silently accepted.
+        $before=$this->rows("SELECT tarif_id,tname FROM `{$this->tariffs}` ORDER BY tarif_id FOR UPDATE");
+        $existing=[];
+        foreach($before as $r){
+            $n=$r['tname'];if(!is_string($n)||$n===''||isset($existing[$n]))llsd_fail('PUBLISH_TARIFF_TABLE');
+            $existing[$n]=(string)$r['tarif_id'];
+        }
+        if(!isset($existing['WP_Auto_Tarif']))llsd_fail('PUBLISH_TARIFF_AUTO_MISSING');
+        foreach($names as $n)if(!isset($existing[$n])){
+            $this->q("INSERT INTO `{$this->tariffs}` (tname) VALUES (?)",[$n]);
+            if($this->db->affected_rows!==1)llsd_fail('PUBLISH_TARIFF_WRITE');
+        }
+        $after=$this->rows("SELECT tarif_id,tname FROM `{$this->tariffs}` ORDER BY tarif_id FOR UPDATE");
+        $actual=[];foreach($after as $r)$actual[$r['tname']]=(string)$r['tarif_id'];
+        foreach($existing as $n=>$id)if(($actual[$n]??null)!==$id)llsd_fail('PUBLISH_TARIFF_ID');
+        foreach($names as $n)if(!isset($actual[$n]))llsd_fail('PUBLISH_TARIFF_MISSING');
+    }
     private function assertEffectiveColumns(): void {
         $diff=$this->differentColumns();
         $n=$this->scalar("SELECT COUNT(*) FROM `{$this->live}` l JOIN `{$this->candidate}` c ON l.id=c.id WHERE $diff");
@@ -150,6 +186,8 @@ final class Lls1AtomicPublisher {
             $delta=['added'=>count(array_diff_key($new,$old)),'removed'=>count(array_diff_key($old,$new)),'changed'=>$changed,
                 'old_count'=>count($old),'new_count'=>count($new),'same'=>llsd_fingerprint($old)===$e['digest']];
             if($approve($delta,$e)!==true) llsd_fail('PUBLISH_ANOMALY_REVIEW');
+            $names=$this->tariffNames();
+            $this->applyTariffs($names);
             if(!$delta['same']) $this->apply();
             $this->assertEffectiveColumns();
             if(lls1_evidence($manifest,$this->projections($this->live,$project))!==$e) llsd_fail('PUBLISH_VERIFY');
