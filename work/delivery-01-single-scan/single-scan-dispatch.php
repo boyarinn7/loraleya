@@ -4,6 +4,7 @@
  * outgoing payload contract are implemented and accepted. No live permissions.
  */
 require_once __DIR__.'/single-scan-order-flags.php';
+require_once __DIR__.'/single-scan-shipment-contract.php';
 const LLS1_REVIEW_META='_lls1_pvz_confirmation';
 const LLS1_FORM_META='_lls1_pvz_package';
 function lls1_dispatch_decimal($v): string {
@@ -162,7 +163,7 @@ function lls1_dispatch_early(): void {
     $code='STAGING_SEND_DISABLED';
     try{
         $form=lls1_dispatch_form(wp_unslash($_POST['form']??[]));
-        if(($_SERVER['REQUEST_METHOD']??'')!=='POST'||!lls1_order_can_manage($form['order_id']))$code='ACCESS_DENIED';
+        if(($_SERVER['REQUEST_METHOD']??'')!=='POST'||!lls1_order_can_manage($form['order_id'])||!check_ajax_referer('fivepost_admin','lls1_fivepost_nonce',false))$code='ACCESS_DENIED';
         else{
             $result=lls1_dispatch_preflight(wc_get_order($form['order_id']),$form);
             if(!$result['allow'])$code=$result['reason'];
@@ -181,7 +182,22 @@ function lls1_dispatch_http_hold($pre,$args,$url) {
     if(lls1_dispatch_is_order_route($url))return new WP_Error('lls1_staging_send_hold','Actual 5Post order transmission is not authorized on staging.');
     return $pre;
 }
+/** Scope the nonce to same-origin native admin AJAX POSTs only.
+ * Vendor 1.0.12 currently omits this nonce. jQuery serialization is a
+ * candidate integration; actual native form transport is a QA gate.
+ */
+function lls1_dispatch_nonce_script(): void {
+    if(!lls1_wp_scope()||!current_user_can('edit_shop_orders'))return;
+    $cfg=['url'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('fivepost_admin')];
+    echo '<script>(function($,c){if(!$||!$.ajaxPrefilter)return;$.ajaxPrefilter(function(options){try{'
+        .'const u=new URL(options.url,location.href),a=new URL(c.url,location.href);'
+        .'if(u.origin!==location.origin||u.origin!==a.origin||u.pathname!==a.pathname||String(options.type||options.method||"GET").toUpperCase()!=="POST"||typeof options.data!=="string")return;'
+        .'const d=new URLSearchParams(options.data);if(d.getAll("action").length!==1||d.get("action")!=="five_post_send_order")return;'
+        .'d.set("lls1_fivepost_nonce",c.nonce);options.data=d.toString();}catch(e){}});})(window.jQuery,'
+        .wp_json_encode($cfg,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).');</script>';
+}
 function lls1_order_confirmation_register(): void {
+    add_action('admin_footer','lls1_dispatch_nonce_script');
     add_action('wp_ajax_lls1_confirm_order','lls1_order_confirm_ajax');
     add_action('woocommerce_admin_order_data_after_shipping_address','lls1_order_confirmation_panel',20);
     add_action('wp_ajax_five_post_send_order','lls1_dispatch_early',PHP_INT_MIN+1);

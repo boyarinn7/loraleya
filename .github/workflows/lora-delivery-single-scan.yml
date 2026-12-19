@@ -35,6 +35,7 @@ jobs:
           php work/delivery-01-single-scan/test-single-scan-runtime.php
           php work/delivery-01-single-scan/test-single-scan-checkout.php
           php work/delivery-01-single-scan/test-single-scan-dispatch.php
+          php work/delivery-01-single-scan/test-single-scan-shipment-contract.php
           php work/delivery-01-single-scan/test-single-scan-notice.php
       - name: Isolated MySQL transaction and rollback
         env:

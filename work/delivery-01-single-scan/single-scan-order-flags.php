@@ -2,6 +2,7 @@
 /** HPOS and legacy admin flag. Actual sending remains independently blocked
  * by existing test guard; this file does not create shipment permissions. */
 require_once __DIR__.'/single-scan-checkout.php';
+require_once __DIR__.'/single-scan-shipment-contract.php';
 function lls1_order_flag_model(string $mode,bool $stored,bool $unsent,?int $created,int $cutoff): bool {
     if(!$unsent)return false;
     if($stored||$mode!=='NORMAL'||$created===null||$created<=0||$cutoff<0)return true;
@@ -14,12 +15,11 @@ function lls1_order_is_fivepost($order): bool {
     return false;
 }
 function lls1_order_unsent($order): bool {
-    $id=$order->get_meta('_fivepost_order_id');
-    // A sender order ID alone is not a confirmed transmission.
-    return !is_scalar($id)||trim((string)$id)===''||trim((string)$id)==='0';
+    return lls1_ship_meta_state($order->get_meta('_fivepost_order_id'),$order->get_meta('_fivepost_sender_order_id'),$order->get_meta('_fivepost_order_cargoes'))==='UNSENT';
 }
 function lls1_order_review_status($order): bool {
-    if(!lls1_order_is_fivepost($order)||!lls1_order_unsent($order))return false;
+    if(!lls1_order_is_fivepost($order))return false;
+    if(!lls1_order_unsent($order))return true;
     try{
         $policy=lls1_admin_policy();global $wpdb;
         $raw=$wpdb->get_var("SELECT option_value FROM wpstg0_options WHERE option_name='ll_delivery_sync_state_v2'");
@@ -34,7 +34,8 @@ function lls1_order_columns($columns) {
 }
 function lls1_order_flag_html($order): void {
     if(!lls1_order_review_status($order))return;
-    echo '<strong style="color:#b32d2e" role="status">'.esc_html('● Актуальность ПВЗ не подтверждена. Проверьте доступность перед отправкой.').'</strong>';
+    $msg=lls1_order_unsent($order)?'● Актуальность ПВЗ не подтверждена. Проверьте доступность перед отправкой.':'● Есть данные передачи 5Post. Перед повтором подтвердите фактическое состояние отправления.';
+    echo '<strong style="color:#b32d2e" role="status">'.esc_html($msg).'</strong>';
 }
 function lls1_order_hpos_column($column,$order) {
     if($column==='lls1_pvz')lls1_order_flag_html($order);
