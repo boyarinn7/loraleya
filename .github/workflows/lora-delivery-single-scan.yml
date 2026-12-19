@@ -11,12 +11,26 @@ permissions:
 jobs:
   delta:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-only
+          MYSQL_DATABASE: lls1_fixture
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pfixture-only"
+          --health-interval=10s --health-timeout=5s --health-retries=12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - run: |
-          php -l work/delivery-01-single-scan/single-scan-core.php
-          php -l work/delivery-01-single-scan/test-single-scan-core.php
+          for f in work/delivery-01-single-scan/*.php; do php -l "$f" || exit 1; done
           php work/delivery-01-single-scan/test-single-scan-core.php
+      - name: Isolated MySQL transaction and rollback
+        env:
+          LLS1_SQL_PASSWORD: fixture-only
+        run: php work/delivery-01-single-scan/test-single-scan-publish.php
