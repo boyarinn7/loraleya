@@ -130,6 +130,20 @@ final class Lls1CandidateStore {
             $this->put(Lls1AtomicPublisher::STATE_KEY,$raw,$s);return $s;
         });
     }
+    /** Exclusive writer lock and exact token/owner are necessary; the prior
+     * request cannot persist after losing its dedicated connection/mutex.
+     * This is a deliberate operator abort, not automatic timeout takeover. */
+    public function abandon(string $token,int $owner): array {
+        return $this->transaction(function()use($token,$owner){
+            [$raw,$s]=$this->read();$a=$s['attempt'];
+            if(($a['phase']??null)!=='LOADING'||!lls1_hash($token)||($a['candidate_token']??null)!==$token
+                ||$owner<=0||($a['owner']??null)!==$owner)llsd_fail('CANDIDATE_CYCLE');
+            $s=lls1_failed($s);$this->put(Lls1AtomicPublisher::STATE_KEY,$raw,$s);return $s;
+        });
+    }
+    public function status(): array {
+        return $this->transaction(function(){[, $s]=$this->read();return $s;});
+    }
     public function sealed(string $token,string $source,int $owner,int $now): array {
         return $this->transaction(function()use($token,$source,$owner,$now){
             [$raw,$s]=$this->read();$a=$this->cycle($s,$token,$source,$owner,$now);[, $m]=$this->manifest($a);

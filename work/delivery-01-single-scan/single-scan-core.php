@@ -19,7 +19,8 @@ function lls1_policy($s,$now) {
         ||!is_int($a['failures']??null)||$a['failures']<0
         ||($a['phase']==='FAILED'&&$a['failures']===0)
         ||($a['phase']==='IDLE'&&$a['failures']!==0)) return $out;
-    $age=$now-$p['verified_at'];$degraded=$age>=7*86400||$a['failures']>0;
+    $age=$now-$p['verified_at'];$stalled=$a['phase']==='LOADING'&&is_int($a['started']??null)&&$now-$a['started']>=1800;
+    $degraded=$age>=7*86400||$a['failures']>0||$stalled;
     return ['mode'=>$degraded?'DEGRADED':'NORMAL','allow'=>true,'generation'=>$p['generation'],
         'age'=>$age,'notice'=>$degraded?'PVZ_REVIEW_REQUIRED':($age>=5*86400?'REFRESH_DUE':'OK'),
         'flag'=>$degraded];

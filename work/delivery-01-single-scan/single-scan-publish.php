@@ -163,7 +163,7 @@ final class Lls1AtomicPublisher {
      * approval. Runtime must bind it to a reviewed anomaly policy.
      * $token ties the sealed candidate to the durable owned attempt.
      */
-    public function publish(array $manifest,string $expectedRaw,string $token,string $generation,int $now,callable $project,callable $approve): array {
+    public function publish(array $manifest,string $expectedRaw,string $token,string $generation,int $now,callable $project,callable $approve,?string $requiredTariff=null): array {
         if(!lls1_hash($token)||!lls1_hash($generation)||!llsd_manifest_ready($manifest)
             ||$now<$manifest['started']||$now-$manifest['started']>1800) llsd_fail('PUBLISH_INPUT');
         $this->owned();$this->schema();
@@ -187,8 +187,9 @@ final class Lls1AtomicPublisher {
             foreach($new as $id=>$hash) if(isset($old[$id])&&!hash_equals($old[$id],$hash)) $changed++;
             $delta=['added'=>count(array_diff_key($new,$old)),'removed'=>count(array_diff_key($old,$new)),'changed'=>$changed,
                 'old_count'=>count($old),'new_count'=>count($new),'same'=>llsd_fingerprint($old)===$e['digest']];
-            if($approve($delta,$e)!==true) llsd_fail('PUBLISH_ANOMALY_REVIEW');
-            $names=$this->tariffNames();
+            $names=$this->tariffNames();sort($names,SORT_STRING);
+            if($requiredTariff!==null&&($requiredTariff===''||($requiredTariff!=='WP_Auto_Tarif'&&!in_array($requiredTariff,$names,true))))llsd_fail('PUBLISH_CONTRACT_TARIFF_MISSING');
+            if($approve($delta,$e,$names)!==true) llsd_fail('PUBLISH_ANOMALY_REVIEW');
             $this->applyTariffs($names);
             if(!$delta['same']) $this->apply();
             $this->assertEffectiveColumns();
