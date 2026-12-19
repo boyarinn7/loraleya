@@ -20,9 +20,11 @@ function lls1_admin_notice(): void {
         ($p['mode']==='DEGRADED'?'Справочник 5Post требует обновления. Проверяйте ПВЗ заказов перед отправкой.':'Пора обновить справочник 5Post.');
     if(function_exists('lls1_notice_status')){
         $details=lls1_notice_status();
-        if(($details['status']??null)==='FAILURE_LIMIT')$msg.=' Достигнут предел неудачных циклов. Требуется внимание администратора.';
+        if(($details['failures']??0)>=3)$msg.=' Достигнут предел неудачных циклов. Требуется внимание администратора.';
         if(is_int($details['failures']??null))$msg.=' Неудачных циклов: '.$details['failures'].'.';
         if(is_int($details['verified_at']??null))$msg.=' Последняя проверка: '.wp_date('d.m.Y H:i',$details['verified_at']).'.';
+        if(!is_int($details['heartbeat']??null)||time()-$details['heartbeat']>3600)$msg.=' Независимый контроль уведомлений не подтверждён.';
+        foreach($details['channel']??[] as $entry)if(in_array($entry['result']??null,['FAILED','RESERVED'],true)){$msg.=' Канал уведомлений требует проверки.';break;}
     }
     echo '<div class="notice notice-warning"><p>'.esc_html($msg).' <a href="'.esc_url(admin_url('admin.php?page=lls1-manual')).'">Справочник 5Post</a>.</p></div>';
 }
@@ -70,7 +72,7 @@ async function publish(id){
 }
 async function run(){
   if(!state)throw Error("Сначала проверьте состояние");
-  if(state.phase!=="LOADING"){const r=await ask("begin");token=r.token;}
+  if(state.phase!=="LOADING"){const reviewed=state.failures>=3;if(reviewed&&!window.confirm("Причины трёх неудачных циклов проверены? Подтвердите новый ручной запуск."))return;const r=await ask("begin",reviewed?{reviewed_failures:"yes"}:{});token=r.token;}
   else if(state.sealed){await publish(null);return;}
   for(let i=0;i<500;i++){
     const r=await ask("step",{token});

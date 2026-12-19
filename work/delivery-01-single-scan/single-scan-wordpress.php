@@ -126,7 +126,7 @@ function lls1_wp_handle(string $action,array $post,int $owner): array {
                 'cooldown_until'=>$s['cooldown_until']??0,'next'=>$a['next']??null,'sealed'=>($a['sealed']??false)===true,'expired'=>isset($a['started'])&&$now-$a['started']>=1800,'verified_at'=>$s['published']['verified_at']??null];
         }
         if($action==='begin'){
-            $token=bin2hex(random_bytes(32));$store->begin($token,$source,$owner,$now);
+            $token=bin2hex(random_bytes(32));$store->begin($token,$source,$owner,$now,($post['reviewed_failures']??null)==='yes');
             return ['token'=>$token];
         }
         $token=$post['token']??null;

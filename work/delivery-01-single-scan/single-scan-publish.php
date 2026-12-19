@@ -240,6 +240,7 @@ final class Lls1AtomicPublisher {
             $this->owned();
             $next=lls1_success($s,$e,$generation,$now);
             $next['published']['tariff_digest']=$this->tariffProof();
+            $next['published']['notice_epoch']=$token;
             $raw=json_encode($next,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
             $this->q("UPDATE `{$this->options}` SET option_value=? WHERE option_name=? AND BINARY option_value=BINARY ?",[$raw,self::STATE_KEY,$expectedRaw]);
             if($this->db->affected_rows!==1||$this->scalar("SELECT option_value FROM `{$this->options}` WHERE option_name=?",[self::STATE_KEY])!==$raw) llsd_fail('PUBLISH_STATE_CAS');
