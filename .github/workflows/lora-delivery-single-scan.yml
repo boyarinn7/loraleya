@@ -44,6 +44,7 @@ jobs:
         run: |
           php work/delivery-01-single-scan/test-single-scan-publish.php
           php work/delivery-01-single-scan/test-single-scan-candidate.php
+          php work/delivery-01-single-scan/test-single-scan-shipment-reservation.php
       - name: Build review-only staging archive
         run: |
           python3 work/delivery-01-single-scan/build-qa-bundle.py --out /tmp/lls1-qa/SB-D04-single-scan-review.zip
