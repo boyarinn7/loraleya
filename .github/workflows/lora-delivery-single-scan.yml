@@ -28,11 +28,12 @@ jobs:
         with:
           persist-credentials: false
       - run: |
-          for f in work/delivery-01-single-scan/*.php; do php -l "$f" || exit 1; done
+          for f in work/delivery-01-single-scan/*.php work/delivery-01-single-scan/integration/*.php; do php -l "$f" || exit 1; done
           php work/delivery-01-single-scan/test-single-scan-core.php
           php work/delivery-01-single-scan/test-single-scan-order-review.php
           php work/delivery-01-single-scan/test-single-scan-vendor.php
           php work/delivery-01-single-scan/test-single-scan-runtime.php
+          php work/delivery-01-single-scan/test-single-scan-checkout.php
       - name: Isolated MySQL transaction and rollback
         env:
           LLS1_SQL_PASSWORD: fixture-only

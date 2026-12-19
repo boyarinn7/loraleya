@@ -89,7 +89,12 @@ function lls1_success($s,$evidence,$generation,$now) {
     }
     $p=['integrity'=>true,'generation'=>$generation,'digest'=>$evidence['digest'],'count'=>$evidence['count'],'verified_at'=>$now];
     if(array_key_exists('source',$s['attempt'])){if(!lls1_hash($s['attempt']['source']))llsd_fail('PUBLICATION_SOURCE');$p['source']=$s['attempt']['source'];}
-    return ['schema'=>2,'published'=>$p,'attempt'=>['phase'=>'IDLE','failures'=>0]];
+    // Conservative high-water mark: an order outstanding when a degraded
+    // period ended still requires individual review, even after global recovery.
+    $cutoff=$s['review_cutoff']??0;
+    if(!is_int($cutoff)||$cutoff<0||$cutoff>$now)llsd_fail('REVIEW_CUTOFF');
+    if(lls1_policy($s,$now)['mode']!=='NORMAL')$cutoff=$now;
+    return ['schema'=>2,'published'=>$p,'attempt'=>['phase'=>'IDLE','failures'=>0],'review_cutoff'=>$cutoff];
 }
 /* Invalidation of local integrity is different from network failure. */
 function lls1_unsafe($s) {
