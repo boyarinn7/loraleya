@@ -28,7 +28,7 @@ function lls1_ship_payload($body,array $snapshot,array $form,array $expected): s
     foreach(['senderOrderId','clientOrderId','senderLocation','clientName','clientPhone','brandName'] as $k)
         if(!lls1_ship_nonempty($o[$k]??null))llsd_fail('SHIP_FIELD');
     if(!preg_match('/\A[0-9]{14,80}\z/D',$o['senderOrderId'])||$o['clientOrderId']!==$o['senderOrderId']
-        ||!str_ends_with($o['senderOrderId'],(string)$form['order_id']))llsd_fail('SHIP_ORDER_ID');
+        ||($expected['partnerOrders'][0]['senderOrderId']??null)!==$o['senderOrderId'])llsd_fail('SHIP_ORDER_ID');
     if(!in_array($o['undeliverableOption']??null,['RETURN','UTILIZATION'],true))llsd_fail('SHIP_RETURN');
     if(!llsd_list($o['cargoes']??null)||count($o['cargoes'])!==1)llsd_fail('SHIP_CARGO_COUNT');
     $c=$o['cargoes'][0];
