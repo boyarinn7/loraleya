@@ -15,12 +15,13 @@ function lls1_checkout_model($policy,int $now): ?array {
 function lls1_checkout_context(): ?array {
     // Dedicated non-reconnecting lock connection is retained until request
     // shutdown, including the WC order save after create_order validation.
-    static $db=null,$failed=false;
+    static $db=null,$failed=false,$proved=null;
     if($failed||!lls1_wp_scope()||defined('LLSD_ROLLBACK_HOLD'))return null;
     try{
         if($db===null){
             $db=lls1_wp_db();lls1_wp_get_lock($db,lls1_wp_publication_lock());
             register_shutdown_function(static function()use($db){
+                try{$db->rollback();}catch(Throwable $e){}
                 lls1_wp_release($db,lls1_wp_publication_lock());try{$db->close();}catch(Throwable $e){}
             });
         }
@@ -28,11 +29,24 @@ function lls1_checkout_context(): ?array {
         if(!$r||(string)$r->fetch_row()[0]!=='1')llsd_fail('CHECKOUT_PUBLICATION_LOCK');
         // Raw state, never stale object cache. Source/version/guard checked.
         $settings=lls1_wp_settings();lls1_wp_old_stopped($db);
-        $r=$db->execute_query('SELECT option_value FROM wpstg0_options WHERE option_name=?',[Lls1AtomicPublisher::STATE_KEY]);
-        $row=$r?$r->fetch_row():null;
-        $s=$row?json_decode($row[0],true,32,JSON_THROW_ON_ERROR):null;
-        return lls1_checkout_model(lls1_wp_policy_for_source($s,time(),$settings['binding']),time());
-    }catch(Throwable $e){$failed=true;return null;}
+        // Read current attempt policy on the independent WP connection so
+        // page failure/DEGRADED is not hidden by the long live-row snapshot.
+        // Publication itself is excluded by the dedicated mutex.
+        global $wpdb;
+        $raw=$wpdb->get_var("SELECT option_value FROM wpstg0_options WHERE option_name='ll_delivery_sync_state_v2'");
+        if($wpdb->last_error||!is_string($raw))llsd_fail('LIVE_PROOF_REQUIRED');
+        $s=json_decode($raw,true,32,JSON_THROW_ON_ERROR);
+        $policy=lls1_wp_policy_for_source($s,time(),$settings['binding']);
+        if(!$policy['allow'])return null;
+        $p=$s['published'];$identity=llsd_fingerprint($p);
+        if($proved===null){
+            $db->query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+            if(!$db->begin_transaction())llsd_fail('LIVE_PROOF_TRANSACTION');
+            (new Lls1AtomicPublisher($db,'wpstg0_',lls1_wp_publication_lock(),lls1_vendor_columns()))->lockLiveProof($p,'lls1_vendor_projection');
+            $proved=$identity;
+        }elseif(!hash_equals($proved,$identity))llsd_fail('LIVE_PROOF_CHANGED');
+        return lls1_checkout_model($policy,time());
+    }catch(Throwable $e){$failed=true;if($db instanceof mysqli){try{$db->rollback();}catch(Throwable $ignored){}}return null;}
 }
 function lls1_checkout_packages($packages) {
     $context=lls1_checkout_context();

@@ -60,6 +60,23 @@ ck($r['state']['published']['generation']===$g2,'generation changed');
 $ta=$db->query('SELECT * FROM lls1test_fivepost_tarifs ORDER BY tarif_id')->fetch_all(MYSQLI_ASSOC);
 ck(count($ta)===3&&array_slice($ta,0,2)===$tariffsBefore&&$ta[2]['tname']==='New Plan','new tariff appended, previous IDs retained');
 reject(fn()=>$p->publish($m,$raw,$tok,$g2,$t+6,$project,$allow),'PUBLISH_STALE_STATE');
+// Address QA P0: same count does not prove same data; lock actual
+// live rows through checkout, not a historical status bit.
+$proof=$r['state']['published'];
+$db->begin_transaction();$p->lockLiveProof($proof,$project);ck(true,'current DB matches proof');
+$other=new mysqli('127.0.0.1','root',getenv('LLS1_SQL_PASSWORD'),'lls1_fixture',3306);
+$other->query('SET SESSION innodb_lock_wait_timeout=1');
+try{$other->query("UPDATE lls1test_fivepost_pickup_points SET region='other' WHERE id='$a'");throw new RuntimeException('unexpected concurrent write');}
+catch(mysqli_sql_exception $e){ck($e->getCode()===1205,'live row locked against external mutation');}
+$db->rollback();
+$db->query("UPDATE lls1test_fivepost_pickup_points SET region='tampered' WHERE id='$a'");
+$db->begin_transaction();reject(fn()=>$p->lockLiveProof($proof,$project),'LIVE_PROOF_MISMATCH');$db->rollback();
+$db->query("UPDATE lls1test_fivepost_pickup_points SET region='Moscow' WHERE id='$a'");
+$db->query("UPDATE lls1test_fivepost_tarifs SET tname='tampered' WHERE tname='New Plan'");
+$db->begin_transaction();reject(fn()=>$p->lockLiveProof($proof,$project),'LIVE_PROOF_MISMATCH');$db->rollback();
+$db->query("UPDATE lls1test_fivepost_tarifs SET tname='New Plan' WHERE tname='tampered'");
+$db->begin_transaction();$p->lockLiveProof($proof,$project);ck(true,'restored proof');$db->rollback();
+$other->close();
 $db->execute_query('SELECT RELEASE_LOCK(?)',[$lock]);
 reject(fn()=>$p->publish($m,stateRaw($db),$tok,$g2,$t+6,$project,$allow),'PUBLISH_MUTEX');
 echo "$n SQL PASS\n";

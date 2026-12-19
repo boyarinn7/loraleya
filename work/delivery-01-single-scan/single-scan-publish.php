@@ -83,12 +83,13 @@ final class Lls1AtomicPublisher {
         if(!is_array($s)||($s['schema']??null)!==2||($s['attempt']['phase']??null)!=='LOADING') llsd_fail('PUBLISH_STALE_STATE');
         return $s;
     }
-    private function projections(string $table,callable $project,?array $window=null): Generator {
+    private function projections(string $table,callable $project,?array $window=null,string $rowLock='FOR UPDATE'): Generator {
+        if(!in_array($rowLock,['FOR UPDATE','FOR SHARE'],true))llsd_fail('PUBLISH_ROW_LOCK');
         $fields=implode(',',array_map(fn($c)=>in_array($c,['latitude','longitude'],true)?"`$c`+0e0 AS `$c`":"`$c`",$this->columns));
         // Keyset paging bounds PHP memory. The application mutex excludes all writers.
         $last='';$count=0;
         while(true) {
-            $batch=$this->rows("SELECT $fields FROM `$table` WHERE is_active=1 AND id>? ORDER BY id LIMIT 500 FOR UPDATE",[$last]);
+            $batch=$this->rows("SELECT $fields FROM `$table` WHERE is_active=1 AND id>? ORDER BY id LIMIT 500 $rowLock",[$last]);
             if(!$batch) break;
             foreach($batch as $r) {
                 $id=llsd_uuid($r['id']??null);
@@ -102,6 +103,47 @@ final class Lls1AtomicPublisher {
                 yield $p;
             }
         }
+    }
+    /** Exact proof of current active projection and tariff registry.
+     * Caller starts a REPEATABLE READ transaction, holds the publication
+     * mutex and retains this connection through checkout/order save.
+     * Full primary-key scan locks existing rows and insertion gaps, including
+     * inactive/invalid rows; never use a count or cached proof alone.
+     */
+    public function lockLiveProof(array $p,callable $project): void {
+        $this->assertReady();
+        if(($p['integrity']??null)!==true||!lls1_hash($p['digest']??null)
+            ||!lls1_hash($p['tariff_digest']??null)||!is_int($p['count']??null)||$p['count']<1
+            ||!is_int($p['verified_at']??null)||$p['verified_at']<=0)llsd_fail('LIVE_PROOF_REQUIRED');
+        $active=0;$last=0;
+        while(true){
+            $rows=$this->rows("SELECT point_id,is_active FROM `{$this->live}` FORCE INDEX(PRIMARY) WHERE point_id>? ORDER BY point_id LIMIT 500 FOR SHARE",[$last]);
+            if(!$rows)break;
+            foreach($rows as $r){
+                $id=(int)$r['point_id'];
+                if($id<=$last||!in_array((string)$r['is_active'],['0','1'],true))llsd_fail('LIVE_ROW_INVALID');
+                $last=$id;if((string)$r['is_active']==='1')++$active;
+            }
+        }
+        // Reject unexpected nonpositive point_id as well, including invalid
+        // active flags that might otherwise be excluded from a projection.
+        if($this->rows("SELECT point_id FROM `{$this->live}` FORCE INDEX(PRIMARY) WHERE point_id<=0 FOR SHARE"))llsd_fail('LIVE_ROW_INVALID');
+        $idx=lls1_index($this->projections($this->live,$project,[1,$p['verified_at']],'FOR SHARE'));
+        if($active!==$p['count']||count($idx)!==$active||!hash_equals($p['digest'],llsd_fingerprint($idx))
+            ||!hash_equals($p['tariff_digest'],$this->tariffProof('FOR SHARE')))llsd_fail('LIVE_PROOF_MISMATCH');
+        $this->owned();
+    }
+    private function tariffProof(string $rowLock='FOR UPDATE'): string {
+        if(!in_array($rowLock,['FOR UPDATE','FOR SHARE'],true))llsd_fail('PUBLISH_ROW_LOCK');
+        $rows=$this->rows("SELECT tarif_id,tname FROM `{$this->tariffs}` ORDER BY tarif_id $rowLock");
+        $out=[];
+        foreach($rows as $r){
+            $id=(string)$r['tarif_id'];$name=$r['tname'];
+            if(!preg_match('/\A[1-9][0-9]*\z/D',$id)||!is_string($name)||$name===''||isset($out[$name]))llsd_fail('PUBLISH_TARIFF_TABLE');
+            $out[$name]=$id;
+        }
+        if(!isset($out['WP_Auto_Tarif']))llsd_fail('PUBLISH_TARIFF_AUTO_MISSING');
+        return llsd_fingerprint($out);
     }
     private function differentColumns(): string {
         $cols=array_filter($this->columns,fn($c)=>$c!=='date_sync');
@@ -182,7 +224,8 @@ final class Lls1AtomicPublisher {
             $old=lls1_index($this->projections($this->live,$project));
             $published=$s['published']??null;
             if(is_array($published)&&($published['integrity']??null)===true
-                &&(($published['digest']??null)!==llsd_fingerprint($old)||($published['count']??null)!==count($old))) llsd_fail('PUBLISH_OLD_PROOF_MISMATCH');
+                &&(($published['digest']??null)!==llsd_fingerprint($old)||($published['count']??null)!==count($old)
+                    ||($published['tariff_digest']??null)!==$this->tariffProof())) llsd_fail('PUBLISH_OLD_PROOF_MISMATCH');
             $new=$manifest['expected'];$changed=0;
             foreach($new as $id=>$hash) if(isset($old[$id])&&!hash_equals($old[$id],$hash)) $changed++;
             $delta=['added'=>count(array_diff_key($new,$old)),'removed'=>count(array_diff_key($old,$new)),'changed'=>$changed,
@@ -196,6 +239,7 @@ final class Lls1AtomicPublisher {
             if(lls1_evidence($manifest,$this->projections($this->live,$project))!==$e) llsd_fail('PUBLISH_VERIFY');
             $this->owned();
             $next=lls1_success($s,$e,$generation,$now);
+            $next['published']['tariff_digest']=$this->tariffProof();
             $raw=json_encode($next,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
             $this->q("UPDATE `{$this->options}` SET option_value=? WHERE option_name=? AND BINARY option_value=BINARY ?",[$raw,self::STATE_KEY,$expectedRaw]);
             if($this->db->affected_rows!==1||$this->scalar("SELECT option_value FROM `{$this->options}` WHERE option_name=?",[self::STATE_KEY])!==$raw) llsd_fail('PUBLISH_STATE_CAS');
