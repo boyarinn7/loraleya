@@ -86,9 +86,9 @@ function lls1_success($s,$evidence,$generation,$now) {
         $same=($prior['digest']??null)===$evidence['digest'];
         if (($generation===$prior['generation'])!==$same) llsd_fail('PUBLICATION_GENERATION');
     }
-    return ['schema'=>2,'published'=>['integrity'=>true,'generation'=>$generation,
-        'digest'=>$evidence['digest'],'count'=>$evidence['count'],'verified_at'=>$now],
-        'attempt'=>['phase'=>'IDLE','failures'=>0]];
+    $p=['integrity'=>true,'generation'=>$generation,'digest'=>$evidence['digest'],'count'=>$evidence['count'],'verified_at'=>$now];
+    if(array_key_exists('source',$s['attempt'])){if(!lls1_hash($s['attempt']['source']))llsd_fail('PUBLICATION_SOURCE');$p['source']=$s['attempt']['source'];}
+    return ['schema'=>2,'published'=>$p,'attempt'=>['phase'=>'IDLE','failures'=>0]];
 }
 /* Invalidation of local integrity is different from network failure. */
 function lls1_unsafe($s) {

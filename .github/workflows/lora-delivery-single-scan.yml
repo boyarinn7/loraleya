@@ -35,4 +35,6 @@ jobs:
       - name: Isolated MySQL transaction and rollback
         env:
           LLS1_SQL_PASSWORD: fixture-only
-        run: php work/delivery-01-single-scan/test-single-scan-publish.php
+        run: |
+          php work/delivery-01-single-scan/test-single-scan-publish.php
+          php work/delivery-01-single-scan/test-single-scan-candidate.php

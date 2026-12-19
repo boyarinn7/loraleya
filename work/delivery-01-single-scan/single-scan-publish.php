@@ -73,6 +73,8 @@ final class Lls1AtomicPublisher {
         // Do not admit cascade or foreign-key interactions with unreviewed tables.
         if((int)$this->scalar('SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE (TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN (?,?,?,?) AND REFERENCED_TABLE_NAME IS NOT NULL) OR (REFERENCED_TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IN (?,?,?,?))',array_merge($names,$names))!==0) llsd_fail('PUBLISH_FOREIGN_KEY');
     }
+    public function assertOwned(): void {$this->owned();}
+    public function assertReady(): void {$this->owned();$this->schema();}
     private function state(string $expected): array {
         $r=$this->rows("SELECT option_value,autoload FROM `{$this->options}` WHERE option_name=? FOR UPDATE",[self::STATE_KEY]);
         if(count($r)!==1||!is_string($r[0]['option_value'])||!hash_equals($expected,$r[0]['option_value'])
@@ -171,7 +173,7 @@ final class Lls1AtomicPublisher {
         $commitStarted=false;
         try{
             $s=$this->state($expectedRaw);
-            if(($s['attempt']['candidate_token']??null)!==$token
+            if(($s['attempt']['inflight']??null)!==null||($s['attempt']['candidate_token']??null)!==$token
                 ||($s['attempt']['manifest_digest']??null)!==llsd_fingerprint($manifest)) llsd_fail('PUBLISH_CANDIDATE_BINDING');
             $this->owned();
             if((int)$this->scalar("SELECT COUNT(*) FROM `{$this->candidate}` WHERE is_active IS NULL OR is_active<>1")!==0) llsd_fail('PUBLISH_CANDIDATE_ROWS');
