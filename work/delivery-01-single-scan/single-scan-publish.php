@@ -59,12 +59,12 @@ final class Lls1AtomicPublisher {
             foreach($r as $x) {
                 if($x['COLUMN_NAME']==='point_id') {
                     if($x['EXTRA']!=='auto_increment') llsd_fail('PUBLISH_COLUMNS');
-                } elseif($x['EXTRA']!=='') llsd_fail('PUBLISH_COLUMNS');
+                } elseif($x['EXTRA']!==''&& !($x['COLUMN_NAME']==='date_sync'&&$x['EXTRA']==='DEFAULT_GENERATED'&&preg_match('/\Acurrent_timestamp(?:\(\))?\z/iD',(string)$x['COLUMN_DEFAULT']))) llsd_fail('PUBLISH_COLUMNS');
             }
             $s[]=$r;
         }
         if($s[0]!==$s[1]) llsd_fail('PUBLISH_SCHEMA_MISMATCH');
-        foreach([[$this->live,'id'],[$this->candidate,'id'],[$this->options,'option_name']] as [$t,$key]) {
+        foreach([[$this->live,'id'],[$this->candidate,'id'],[$this->live,'point_id'],[$this->candidate,'point_id'],[$this->options,'option_name']] as [$t,$key]) {
             $r=$this->rows('SELECT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? GROUP BY INDEX_NAME HAVING MAX(NON_UNIQUE)=0 AND COUNT(*)=1 AND MAX(COLUMN_NAME)=? AND MAX(SUB_PART) IS NULL',[$t,$key]);
             if(!$r) llsd_fail('PUBLISH_UNIQUE_KEY');
         }

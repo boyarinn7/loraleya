@@ -7,7 +7,7 @@ $n=0;function ck($v,$label){global $n;if(!$v)throw new RuntimeException($label);
 function reject($fn,$code){try{$fn();}catch(Throwable $e){ck($e->getMessage()===$code,$code.' got '.$e->getMessage());return;}throw new RuntimeException('expected '.$code);}
 foreach(['lls1test_options','lls1test_llsd_candidate','lls1test_fivepost_pickup_points'] as $t)$db->query("DROP TABLE IF EXISTS $t");
 $db->query("CREATE TABLE lls1test_options (option_id BIGINT AUTO_INCREMENT PRIMARY KEY,option_name VARCHAR(191) NOT NULL UNIQUE,option_value LONGTEXT NOT NULL,autoload VARCHAR(20) NOT NULL) ENGINE=InnoDB");
-$db->query("CREATE TABLE lls1test_fivepost_pickup_points (point_id BIGINT AUTO_INCREMENT PRIMARY KEY,id CHAR(36) NOT NULL UNIQUE,region VARCHAR(60) NOT NULL,rate INT NOT NULL,is_active TINYINT NOT NULL,date_sync DATETIME NOT NULL) ENGINE=InnoDB");
+$db->query("CREATE TABLE lls1test_fivepost_pickup_points (point_id BIGINT AUTO_INCREMENT PRIMARY KEY,id CHAR(36) NOT NULL UNIQUE,region VARCHAR(60) NOT NULL,rate INT NOT NULL,is_active TINYINT NOT NULL,date_sync DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP) ENGINE=InnoDB");
 $db->query("CREATE TABLE lls1test_llsd_candidate LIKE lls1test_fivepost_pickup_points");
 $lock='lls1-fixture';
 $db->execute_query('SELECT GET_LOCK(?,0)',[$lock]);

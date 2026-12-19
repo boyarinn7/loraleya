@@ -30,6 +30,7 @@ jobs:
       - run: |
           for f in work/delivery-01-single-scan/*.php; do php -l "$f" || exit 1; done
           php work/delivery-01-single-scan/test-single-scan-core.php
+          php work/delivery-01-single-scan/test-single-scan-order-review.php
       - name: Isolated MySQL transaction and rollback
         env:
           LLS1_SQL_PASSWORD: fixture-only
