@@ -210,4 +210,6 @@ function lls1_wp_register(): void {
     lls1_checkout_register();lls1_order_flags_register();
     require_once __DIR__.'/single-scan-dispatch.php';
     lls1_order_confirmation_register();
+    require_once __DIR__.'/single-scan-notice.php';
+    lls1_notice_register();
 }

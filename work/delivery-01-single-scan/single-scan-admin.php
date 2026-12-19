@@ -18,6 +18,12 @@ function lls1_admin_notice(): void {
     if($p['notice']==='OK')return;
     $msg=$p['mode']==='UNSAFE'?'Целостность справочника 5Post не подтверждена.':
         ($p['mode']==='DEGRADED'?'Справочник 5Post требует обновления. Проверяйте ПВЗ заказов перед отправкой.':'Пора обновить справочник 5Post.');
+    if(function_exists('lls1_notice_status')){
+        $details=lls1_notice_status();
+        if(($details['status']??null)==='FAILURE_LIMIT')$msg.=' Достигнут предел неудачных циклов. Требуется внимание администратора.';
+        if(is_int($details['failures']??null))$msg.=' Неудачных циклов: '.$details['failures'].'.';
+        if(is_int($details['verified_at']??null))$msg.=' Последняя проверка: '.wp_date('d.m.Y H:i',$details['verified_at']).'.';
+    }
     echo '<div class="notice notice-warning"><p>'.esc_html($msg).' <a href="'.esc_url(admin_url('admin.php?page=lls1-manual')).'">Справочник 5Post</a>.</p></div>';
 }
 function lls1_admin_page(): void {
