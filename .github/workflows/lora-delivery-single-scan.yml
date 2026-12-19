@@ -1,0 +1,22 @@
+name: SB-D04 single-scan delta
+on:
+  push:
+    branches:
+      - work/lora-delivery-01-r2
+    paths:
+      - 'work/delivery-01-single-scan/**'
+      - '.github/workflows/lora-delivery-single-scan.yml'
+permissions:
+  contents: read
+jobs:
+  delta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          php -l work/delivery-01-single-scan/single-scan-core.php
+          php -l work/delivery-01-single-scan/test-single-scan-core.php
+          php work/delivery-01-single-scan/test-single-scan-core.php
