@@ -5,6 +5,7 @@
  */
 require_once __DIR__.'/single-scan-order-flags.php';
 require_once __DIR__.'/single-scan-shipment-contract.php';
+require_once __DIR__.'/single-scan-dispatch-inputs.php';
 const LLS1_REVIEW_META='_lls1_pvz_confirmation';
 const LLS1_FORM_META='_lls1_pvz_package';
 function lls1_dispatch_decimal($v): string {
@@ -97,6 +98,8 @@ function lls1_order_confirm_ajax(): void {
         $view=$post['view']??null;
         if(!lls1_hash($view)||!hash_equals(llsd_fingerprint(['order'=>$snapshot,'revision'=>$revision]),$view))llsd_fail('DISPATCH_VIEW_CHANGED');
         if(!lls1_order_review_status($order))llsd_fail('REVIEW_NOT_REQUIRED');
+        $expected=lls1_dispatch_wp_expected($order,$snapshot,$form,[],false);
+        $snapshot['expected_digest']=llsd_fingerprint($expected);
         $binding=lls1_dispatch_binding($snapshot,$form,$revision);
         $checks=[];foreach(['available','limits','tariff'] as $k)$checks[$k]=($post[$k]??null)==='yes';
         $confirm=lls1_review_confirmation($binding,get_current_user_id(),time(),$post['source']??null,$checks,true);
@@ -120,7 +123,8 @@ function lls1_order_confirmation_panel($order): void {
         $confirm=$order->get_meta(LLS1_REVIEW_META);
         if($saved){
             try{
-                $gate=lls1_review_gate($r['mode'],true,lls1_dispatch_binding($s,$saved,$r),$confirm,time(),true);
+                $checked=$s;$checked['expected_digest']=llsd_fingerprint(lls1_dispatch_wp_expected($order,$s,$saved,[],false));
+                $gate=lls1_review_gate($r['mode'],true,lls1_dispatch_binding($checked,$saved,$r),$confirm,time(),true);
                 if($gate['allow'])echo '<p style="color:#008a20">'.esc_html('ПВЗ подтверждён менеджером №'.$confirm['manager'].'; '.wp_date('d.m.Y H:i',$confirm['confirmed_at'])).'</p>';
             }catch(Throwable $ignored){}
         }
@@ -154,18 +158,25 @@ JS;
  */
 function lls1_dispatch_preflight($order,$form): array {
     $snapshot=lls1_order_snapshot($order);$revision=lls1_order_revision();
-    $binding=lls1_dispatch_binding($snapshot,lls1_dispatch_form($form),$revision);
-    return lls1_review_gate($revision['mode'],lls1_order_review_status($order),$binding,$order->get_meta(LLS1_REVIEW_META),time(),true);
+    $normalized=lls1_dispatch_form($form);
+    $expected=lls1_dispatch_wp_expected($order,$snapshot,$normalized,$form,true);
+    $snapshot['expected_digest']=llsd_fingerprint($expected);
+    $binding=lls1_dispatch_binding($snapshot,$normalized,$revision);
+    // Compute stored-order guard result before consulting manager review.
+    // A previous or unresolved transmission never qualifies.
+    $db=lls1_wp_db();try{$reservation=(new Lls1ShipmentReservation($db,'wpstg0_'))->read($snapshot['order_id']);}finally{$db->close();}
+    $guards=lls1_order_unsent($order)&&$reservation===null&&lls1_hash($snapshot['expected_digest']);
+    return lls1_review_gate($revision['mode'],lls1_order_review_status($order),$binding,$order->get_meta(LLS1_REVIEW_META),time(),$guards);
 }
 function lls1_dispatch_early(): void {
     // All real staging sends remain forbidden even if preflight passes.
     // Do not fabricate a vendor nonce contract or a successful shipment.
     $code='STAGING_SEND_DISABLED';
     try{
-        $form=lls1_dispatch_form(wp_unslash($_POST['form']??[]));
+        $raw=wp_unslash($_POST['form']??[]);$form=lls1_dispatch_form($raw);
         if(($_SERVER['REQUEST_METHOD']??'')!=='POST'||!lls1_order_can_manage($form['order_id'])||!check_ajax_referer('fivepost_admin','lls1_fivepost_nonce',false))$code='ACCESS_DENIED';
         else{
-            $result=lls1_dispatch_preflight(wc_get_order($form['order_id']),$form);
+            $result=lls1_dispatch_preflight(wc_get_order($form['order_id']),$raw);
             if(!$result['allow'])$code=$result['reason'];
         }
     }catch(Throwable $e){$code=lls1_net_code($e);}

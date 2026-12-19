@@ -37,6 +37,7 @@ function lldfix_quote($native,$package) {
     $point=$wpdb->get_row($wpdb->prepare("SELECT id,address_region,address_region_type,address_city,address_city_type,is_active,ext_status,date_sync,max_weight,max_cell_length,max_cell_width,max_cell_height,rates FROM `{$wpdb->base_prefix}fivepost_pickup_points` WHERE id=%s",$id));
     if ($wpdb->last_error) { error_log('Lora delivery: pickup directory query failed'); return null; }
     if (!$point || (string)$point->is_active!=='1' || $point->ext_status!=='ACTIVE') return null;
+    if (!is_callable('lls1_pvz_is_excluded') || lls1_pvz_is_excluded($id)) return null;
     $date=strtotime((string)$point->date_sync);
     if (!$date||$date>time()+86400||!is_callable('lls1_checkout_package_context')||!lls1_checkout_package_context($package)) return null;
     $city=lldfix_normal($p['city']??'');

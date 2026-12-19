@@ -88,8 +88,8 @@ final class Lls1CandidateStore {
         if(!lls1_hash($token)||!lls1_hash($source)||$owner<=0||$now<=0)llsd_fail('CANDIDATE_INPUT');
         return $this->transaction(function()use($token,$source,$owner,$now,$reviewedFailures){
             [$raw,$s]=$this->read();$s=lls1_begin($s);
-            if(($s['attempt']['failures']??0)>=3&&!$reviewedFailures)llsd_fail('FAILURE_REVIEW_REQUIRED');
             if($now<$this->cooldown($s))llsd_fail('CANDIDATE_PROVIDER_WAIT');
+            if(($s['attempt']['failures']??0)>=3&&!$reviewedFailures)llsd_fail('FAILURE_REVIEW_REQUIRED');
             if(!is_int($s['attempt']['failures']??null)||$s['attempt']['failures']<0)llsd_fail('CANDIDATE_STATE');
             // No writes to the live directory. A previous incomplete candidate
             // can be discarded only when state is not LOADING.
