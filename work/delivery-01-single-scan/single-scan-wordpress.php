@@ -101,6 +101,11 @@ function lls1_wp_preview_id(string $token,array $delta,array $e,array $tariffs,s
     sort($tariffs,SORT_STRING);
     return llsd_fingerprint(['token'=>$token,'delta'=>$delta,'evidence'=>$e,'tariffs'=>$tariffs,'required'=>$required]);
 }
+function lls1_wp_policy_for_source($s,int $now,string $source): array {
+    $p=lls1_policy($s,$now);
+    if(!lls1_hash($source)||!is_string($s['published']['source']??null)||!hash_equals($source,$s['published']['source']))return lls1_policy(null,$now);
+    return $p;
+}
 function lls1_wp_handle(string $action,array $post,int $owner): array {
     if($owner<=0)llsd_fail('ACCESS_DENIED');
     $settings=lls1_wp_settings();$db=lls1_wp_db();$lock=lls1_wp_lock_name();
@@ -116,9 +121,9 @@ function lls1_wp_handle(string $action,array $post,int $owner): array {
         }
         if($action==='status'){
             $s=$store->status();$a=$s['attempt'];$own=($a['owner']??null)===$owner;
-            return ['policy'=>lls1_policy($s,$now),'phase'=>$a['phase'],'failures'=>$a['failures'],
+            return ['policy'=>lls1_wp_policy_for_source($s,$now,$source),'phase'=>$a['phase'],'failures'=>$a['failures'],
                 'token'=>$own?($a['candidate_token']??null):null,'inflight'=>($a['inflight']??null)!==null,
-                'next'=>$a['next']??null,'verified_at'=>$s['published']['verified_at']??null];
+                'next'=>$a['next']??null,'sealed'=>($a['sealed']??false)===true,'expired'=>isset($a['started'])&&$now-$a['started']>=1800,'verified_at'=>$s['published']['verified_at']??null];
         }
         if($action==='begin'){
             $token=bin2hex(random_bytes(32));$store->begin($token,$source,$owner,$now);
@@ -171,6 +176,10 @@ function lls1_wp_handle(string $action,array $post,int $owner): array {
                 return ['published'=>true,'delta'=>$out['delta'],'verified_at'=>$out['state']['published']['verified_at']];
             }catch(DomainException $e){
                 if($e->getMessage()==='PUBLISH_ANOMALY_REVIEW'&&$preview!==null)return ['review'=>$preview];
+                $store->rejectPublication($token,$source,$owner,time(),$e->getMessage()==='PUBLISH_OLD_PROOF_MISMATCH');
+                throw $e;
+            }catch(Throwable $e){
+                if($e->getMessage()!=='PUBLICATION_OUTCOME_UNKNOWN')$store->rejectPublication($token,$source,$owner,time(),false);
                 throw $e;
             }finally{lls1_wp_release($db,$pubLock);}
         }
@@ -193,4 +202,7 @@ function lls1_wp_register(): void {
     add_filter('pre_schedule_event',static fn($pre,$event)=>($event->hook??null)==='five_post_every_minute_event'?false:$pre,PHP_INT_MAX,2);
     add_action('wp_ajax_five_post_force_renew_points','lls1_wp_deny_native',PHP_INT_MIN);
     foreach(['setup','status','begin','step','publish','abandon'] as $action)add_action('wp_ajax_lls1_'.$action,static fn()=>lls1_wp_ajax($action));
+    require_once __DIR__.'/single-scan-admin.php';
+    add_action('admin_menu','lls1_admin_menu');
+    add_action('admin_notices','lls1_admin_notice');
 }

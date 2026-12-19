@@ -81,7 +81,7 @@ final class Lls1CandidateStore {
             $this->q("DELETE FROM `{$this->candidate}`");
             $m=llsd_manifest_new($this->size,$now);
             $s['attempt']=array_merge($s['attempt'],['candidate_token'=>$token,'source'=>$source,'owner'=>$owner,'started'=>$now,
-                'next'=>0,'manifest_digest'=>llsd_fingerprint($m),'inflight'=>null,'not_before'=>$now,'retries'=>0]);
+                'next'=>0,'sealed'=>false,'manifest_digest'=>llsd_fingerprint($m),'inflight'=>null,'not_before'=>$now,'retries'=>0]);
             $this->put(self::MANIFEST_KEY,$this->option(self::MANIFEST_KEY),$m);
             $this->put(Lls1AtomicPublisher::STATE_KEY,$raw,$s);return $s;
         });
@@ -111,7 +111,7 @@ final class Lls1CandidateStore {
                 $row=lls1_vendor_row($point,$now);$this->q($sql,array_values($row));
                 if($this->db->affected_rows!==1)llsd_fail('CANDIDATE_WRITE');
             }
-            $s['attempt']['manifest_digest']=llsd_fingerprint($next);$s['attempt']['next']=$next['next'];
+            $s['attempt']['manifest_digest']=llsd_fingerprint($next);$s['attempt']['next']=$next['next'];$s['attempt']['sealed']=llsd_manifest_ready($next);
             $s['attempt']['inflight']=null;$s['attempt']['not_before']=$now+5;$s['attempt']['retries']=0;
             $this->put(self::MANIFEST_KEY,$mr,$next);
             $this->put(Lls1AtomicPublisher::STATE_KEY,$raw,$s);
@@ -139,6 +139,16 @@ final class Lls1CandidateStore {
             if(($a['phase']??null)!=='LOADING'||!lls1_hash($token)||($a['candidate_token']??null)!==$token
                 ||$owner<=0||($a['owner']??null)!==$owner)llsd_fail('CANDIDATE_CYCLE');
             $s=lls1_failed($s);$this->put(Lls1AtomicPublisher::STATE_KEY,$raw,$s);return $s;
+        });
+    }
+    /** Publication refused before commit; candidate is no longer usable.
+     * Unknown commit outcomes are deliberately handled outside this method. */
+    public function rejectPublication(string $token,string $source,int $owner,int $now,bool $oldMismatch): array {
+        return $this->transaction(function()use($token,$source,$owner,$now,$oldMismatch){
+            [$raw,$s]=$this->read();$a=$this->cycle($s,$token,$source,$owner,$now,false);[, $m]=$this->manifest($a);
+            if(($a['inflight']??null)!==null||!llsd_manifest_ready($m))llsd_fail('CANDIDATE_NOT_SEALED');
+            $s=lls1_failed($s);if($oldMismatch)$s=lls1_unsafe($s);
+            $this->put(Lls1AtomicPublisher::STATE_KEY,$raw,$s);return $s;
         });
     }
     public function status(): array {
