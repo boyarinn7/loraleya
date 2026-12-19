@@ -41,8 +41,8 @@ const pause=s=>new Promise(r=>setTimeout(r,Math.max(1,s)*1000));
 function buttons(){
   el("setup").disabled=busy||state!==null;
   el("status-btn").disabled=busy;
-  el("start").disabled=busy||!state||(state.phase==="LOADING"&&(!token||state.inflight||state.expired));
-  el("abandon").disabled=busy||!state||state.phase!=="LOADING"||!token;
+  el("start").disabled=busy||!state||(state.cooldown_until>Date.now()/1000)||(state.phase==="LOADING"&&(!token||state.inflight||state.expired));
+  el("abandon").disabled=busy||!state||state.phase!=="LOADING"||!token||state.inflight;
   el("confirm").disabled=busy||!approval;
 }
 async function ask(action,extra={}){
@@ -55,7 +55,7 @@ async function status(){
   state=null;token=null;approval=null;el("review").hidden=true;
   const r=await ask("status");state=r;token=r.token;
   const time=r.verified_at?new Date(r.verified_at*1000).toLocaleString():"не подтверждено";
-  el("status").textContent="Состояние: "+r.policy.mode+"; цикл: "+r.phase+"; ошибок: "+r.failures+"; последнее подтверждение: "+time+(r.inflight?"; есть прерванный запрос":"")+(r.expired?"; истёк срок цикла":"");
+  el("status").textContent="Состояние: "+r.policy.mode+"; цикл: "+r.phase+"; ошибок: "+r.failures+"; последнее подтверждение: "+time+(r.inflight?"; прерванный запрос — требуется подтверждённая остановка процесса на хостинге":"")+(r.expired?"; истёк срок цикла":"")+(r.cooldown_until>Date.now()/1000?"; провайдер ограничивает новый запуск":"");
   buttons();
 }
 async function publish(id){

@@ -30,7 +30,10 @@ function lls1_net_header_number($v){
 }
 function lls1_net_retry_after_seconds($v,$now){
     $n=lls1_net_header_number($v);if($n!==null)return $n;
-    if(is_string($v)&&preg_match('/\A[0-9]+\z/D',trim($v)))return 1801; // Oversized numeric wait cannot fit the cycle.
+    if(is_string($v)&&preg_match('/\A[0-9]+\z/D',trim($v))){
+        $digits=ltrim(trim($v),'0');$max=(string)PHP_INT_MAX;
+        return strlen($digits)>strlen($max)||(strlen($digits)===strlen($max)&&strcmp($digits,$max)>0)?PHP_INT_MAX:(int)$digits;
+    }
     if(!is_string($v)||strlen($v)>40)return null;
     $tz=new DateTimeZone('UTC');
     $d=DateTimeImmutable::createFromFormat('!D, d M Y H:i:s \G\M\T',$v,$tz);

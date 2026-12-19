@@ -123,7 +123,7 @@ function lls1_wp_handle(string $action,array $post,int $owner): array {
             $s=$store->status();$a=$s['attempt'];$own=($a['owner']??null)===$owner;
             return ['policy'=>lls1_wp_policy_for_source($s,$now,$source),'phase'=>$a['phase'],'failures'=>$a['failures'],
                 'token'=>$own?($a['candidate_token']??null):null,'inflight'=>($a['inflight']??null)!==null,
-                'next'=>$a['next']??null,'sealed'=>($a['sealed']??false)===true,'expired'=>isset($a['started'])&&$now-$a['started']>=1800,'verified_at'=>$s['published']['verified_at']??null];
+                'cooldown_until'=>$s['cooldown_until']??0,'next'=>$a['next']??null,'sealed'=>($a['sealed']??false)===true,'expired'=>isset($a['started'])&&$now-$a['started']>=1800,'verified_at'=>$s['published']['verified_at']??null];
         }
         if($action==='begin'){
             $token=bin2hex(random_bytes(32));$store->begin($token,$source,$owner,$now);
@@ -196,6 +196,35 @@ function lls1_wp_ajax(string $action) {
     }
     wp_send_json_success($data);
 }
+function lls1_wp_recovery_register(): void {
+    if(!defined('WP_CLI')||!WP_CLI)return;
+    WP_CLI::add_command('lls1 recovery-status',static function(){
+        try{
+            $db=lls1_wp_db();$lock=lls1_wp_lock_name();
+            try{
+                lls1_wp_get_lock($db,$lock);$s=(new Lls1CandidateStore($db,'wpstg0_',$lock))->status();$a=$s['attempt'];
+                $out=['phase'=>$a['phase'],'token'=>$a['candidate_token']??null,'inflight'=>$a['inflight']??null,'cooldown_until'=>$s['cooldown_until']??0];
+            }finally{lls1_wp_release($db,$lock);$db->close();}
+            WP_CLI::line(wp_json_encode($out));
+        }catch(Throwable $e){WP_CLI::error(lls1_net_code($e));}
+    });
+    WP_CLI::add_command('lls1 recover',static function($args,$assoc){
+        try{
+            // The operator must first arrange host-side worker drain and
+            // establish provider Retry-After outcome. No HTTP recovery route.
+            $wait=$assoc['provider-not-before']??null;
+            if(count($args)!==2||($assoc['workers-drained']??null)!=='CONFIRMED'
+                ||($assoc['provider-wait-verified']??null)!=='CONFIRMED'||!is_string($wait)
+                ||!preg_match('/\A[0-9]{1,18}\z/D',$wait))llsd_fail('RECOVERY_NOT_AUTHORIZED');
+            $db=lls1_wp_db();$lock=lls1_wp_lock_name();
+            try{
+                lls1_wp_get_lock($db,$lock);
+                (new Lls1CandidateStore($db,'wpstg0_',$lock))->recover($args[0],$args[1],true,(int)$wait,time());
+            }finally{lls1_wp_release($db,$lock);$db->close();}
+            WP_CLI::success('FAILED; prior proof and provider wait preserved.');
+        }catch(Throwable $e){WP_CLI::error(lls1_net_code($e));}
+    });
+}
 function lls1_wp_register(): void {
     if(!lls1_wp_scope())return;
     add_action('plugins_loaded','lls1_wp_disable_native_cron',PHP_INT_MAX);
@@ -212,4 +241,5 @@ function lls1_wp_register(): void {
     lls1_order_confirmation_register();
     require_once __DIR__.'/single-scan-notice.php';
     lls1_notice_register();
+    lls1_wp_recovery_register();
 }

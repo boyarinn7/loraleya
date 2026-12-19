@@ -71,10 +71,24 @@ final class Lls1CandidateStore {
             ||($a['manifest_digest']??null)!==llsd_fingerprint($m))llsd_fail('CANDIDATE_MANIFEST');
         return [$raw,$m];
     }
+    /** Global retry floor survives source changes, abandon and FAILED.
+     * It is not a provider quota estimate. Saturate rather than shorten
+     * an oversized valid Retry-After.
+     */
+    public static function retryFloor(int $now,int $delay): int {
+        if($now<=0||$delay<0)llsd_fail('CANDIDATE_RETRY_TIME');
+        return $delay>PHP_INT_MAX-$now?PHP_INT_MAX:$now+$delay;
+    }
+    private function cooldown(array $s): int {
+        $v=$s['cooldown_until']??0;
+        if(!is_int($v)||$v<0)llsd_fail('CANDIDATE_RETRY_TIME');
+        return $v;
+    }
     public function begin(string $token,string $source,int $owner,int $now): array {
         if(!lls1_hash($token)||!lls1_hash($source)||$owner<=0||$now<=0)llsd_fail('CANDIDATE_INPUT');
         return $this->transaction(function()use($token,$source,$owner,$now){
             [$raw,$s]=$this->read();$s=lls1_begin($s);
+            if($now<$this->cooldown($s))llsd_fail('CANDIDATE_PROVIDER_WAIT');
             if(!is_int($s['attempt']['failures']??null)||$s['attempt']['failures']<0)llsd_fail('CANDIDATE_STATE');
             // No writes to the live directory. A previous incomplete candidate
             // can be discarded only when state is not LOADING.
@@ -91,7 +105,8 @@ final class Lls1CandidateStore {
         return $this->transaction(function()use($token,$source,$owner,$request,$now){
             [$raw,$s]=$this->read();$a=$this->cycle($s,$token,$source,$owner,$now);[, $m]=$this->manifest($a);
             if(!array_key_exists('inflight',$a)||$a['inflight']!==null||$m['last'])llsd_fail('CANDIDATE_BUSY_OR_SEALED');
-            if($now<$a['not_before'])return ['wait'=>$a['not_before']-$now];
+            $floor=max($a['not_before'],$this->cooldown($s));
+            if($now<$floor)return ['wait'=>$floor-$now];
             $s['attempt']['inflight']=$request;
             $this->put(Lls1AtomicPublisher::STATE_KEY,$raw,$s);
             return ['page'=>$a['next'],'request'=>$request,'deadline'=>$a['started']+1800];
@@ -124,20 +139,37 @@ final class Lls1CandidateStore {
             [$raw,$s]=$this->read();$a=$this->cycle($s,$token,$source,$owner,$now,false);
             if(!lls1_hash($request)||($a['inflight']??null)!==$request)llsd_fail('CANDIDATE_REQUEST');
             $retry=$a['retries'];$wait=max($retry===0?15:45,$retryAfter??0);
-            if(in_array($httpStatus,[429,500,502,503,504],true)&&$retry<2&&$wait<1800&&$now+$wait<$a['started']+1800){
-                $s['attempt']['inflight']=null;$s['attempt']['retries']=$retry+1;$s['attempt']['not_before']=$now+$wait;
+            $floor=self::retryFloor($now,$wait);
+            if($httpStatus===429||($httpStatus!==null&&$retryAfter!==null))
+                $s['cooldown_until']=max($this->cooldown($s),$floor);
+            if(in_array($httpStatus,[429,500,502,503,504],true)&&$retry<2&&$floor<$a['started']+1800){
+                $s['attempt']['inflight']=null;$s['attempt']['retries']=$retry+1;$s['attempt']['not_before']=$floor;
             }else $s=lls1_failed($s);
             $this->put(Lls1AtomicPublisher::STATE_KEY,$raw,$s);return $s;
         });
     }
-    /** Exclusive writer lock and exact token/owner are necessary; the prior
-     * request cannot persist after losing its dedicated connection/mutex.
-     * This is a deliberate operator abort, not automatic timeout takeover. */
+    /** Browser abort is allowed only BETWEEN requests. A missing MySQL
+     * lock does not prove that the prior PHP process has stopped. */
     public function abandon(string $token,int $owner): array {
         return $this->transaction(function()use($token,$owner){
             [$raw,$s]=$this->read();$a=$s['attempt'];
             if(($a['phase']??null)!=='LOADING'||!lls1_hash($token)||($a['candidate_token']??null)!==$token
                 ||$owner<=0||($a['owner']??null)!==$owner)llsd_fail('CANDIDATE_CYCLE');
+            if(!array_key_exists('inflight',$a)||$a['inflight']!==null)llsd_fail('WORKER_DRAIN_REQUIRED');
+            $s=lls1_failed($s);$this->put(Lls1AtomicPublisher::STATE_KEY,$raw,$s);return $s;
+        });
+    }
+    /** CLI-only caller must establish host-side quiescence independently;
+     * exact persisted request is mandatory. A timeout is not evidence.
+     * Provider wait must be resolved from observed response or support;
+     * unknown wait is a HOLD, not an arbitrary number of seconds.
+     */
+    public function recover(string $token,string $request,bool $workersDrained,int $providerNotBefore,int $now): array {
+        if(!$workersDrained||!lls1_hash($token)||!lls1_hash($request)||$now<=0||$providerNotBefore<0)llsd_fail('RECOVERY_NOT_AUTHORIZED');
+        return $this->transaction(function()use($token,$request,$providerNotBefore,$now){
+            [$raw,$s]=$this->read();$a=$s['attempt'];
+            if(($a['phase']??null)!=='LOADING'||($a['candidate_token']??null)!==$token||($a['inflight']??null)!==$request)llsd_fail('RECOVERY_CLAIM_MISMATCH');
+            $s['cooldown_until']=max($this->cooldown($s),$providerNotBefore);
             $s=lls1_failed($s);$this->put(Lls1AtomicPublisher::STATE_KEY,$raw,$s);return $s;
         });
     }
