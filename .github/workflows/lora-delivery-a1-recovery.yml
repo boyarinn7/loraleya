@@ -1,0 +1,40 @@
+name: SB-D04 A1 recovery delta
+on:
+  push:
+    branches:
+      - work/lora-delivery-01-a1-recovery
+    paths:
+      - 'work/delivery-01-single-scan/a1-recovery/**'
+      - '.github/workflows/lora-delivery-a1-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-only
+          MYSQL_DATABASE: lla1_fixture
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pfixture-only"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: PHP lint and model
+        working-directory: work/delivery-01-single-scan/a1-recovery
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          for f in *.php; do php -l "$f" || exit 1; done
+          php test-v1-abandon.php
+      - name: Isolated MySQL CAS and lock check
+        working-directory: work/delivery-01-single-scan/a1-recovery
+        env:
+          A1_SQL_PASSWORD: fixture-only
+        run: php test-v1-abandon-sql.php
