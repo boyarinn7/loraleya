@@ -16,26 +16,49 @@ final class Lls1CandidateStore {
         $this->publisher=new Lls1AtomicPublisher($db,$prefix,$lock,lls1_vendor_columns());
         $this->db=$db;$this->options=$prefix.'options';$this->candidate=$prefix.'llsd_candidate';$this->size=$size;
     }
-    private function q($sql,$args=[]) {
-        $r=$this->db->execute_query($sql,$args);if($r===false)llsd_fail('CANDIDATE_SQL');return $r;
+    /** Diagnostics only: never log SQL, bound values, raw messages, IDs or credentials. */
+    private function sqlFailure(string $operation,int $errno,string $state,string $message,?int $page,?int $row): void {
+        try {
+            $state=preg_match('/\A[0-9A-Z]{5}\z/D',$state)?$state:'UNKNOWN';
+            $column='unknown';
+            if(in_array($errno,[1048,1264,1366,1406],true)
+                &&preg_match("/column '([a-z][a-z0-9_]*)'/i",$message,$m)
+                &&in_array($m[1],array_merge(lls1_vendor_columns(),['option_name','option_value','autoload','point_id']),true))
+                $column=$m[1];
+            error_log(sprintf('Lora A3 SQL failure op=%s errno=%d sqlstate=%s column=%s page_index=%s row_ordinal=%s',
+                $operation,$errno,$state,$column,$page===null?'unknown':(string)$page,$row===null?'unknown':(string)$row));
+        }catch(Throwable $ignored){}
+    }
+    private function q($sql,$args=[],string $operation='other',?int $page=null,?int $row=null) {
+        try{$r=$this->db->execute_query($sql,$args);}
+        catch(mysqli_sql_exception $e){
+            $this->sqlFailure($operation,(int)$e->getCode(),$e->getSqlState(),$e->getMessage(),$page,$row);
+            throw $e;
+        }
+        if($r===false){
+            $this->sqlFailure($operation,$this->db->errno,$this->db->sqlstate,$this->db->error,$page,$row);
+            llsd_fail('CANDIDATE_SQL');
+        }
+        return $r;
     }
     private function option($key) {
-        $r=$this->q("SELECT option_value,autoload FROM `{$this->options}` WHERE option_name=? FOR UPDATE",[$key])->fetch_all(MYSQLI_ASSOC);
+        $r=$this->q("SELECT option_value,autoload FROM `{$this->options}` WHERE option_name=? FOR UPDATE",[$key],$key===self::MANIFEST_KEY?'manifest_read':'state_read')->fetch_all(MYSQLI_ASSOC);
         if(!$r)return null;
         if(count($r)!==1||!in_array($r[0]['autoload'],['no','off'],true))llsd_fail('CANDIDATE_OPTION');
         return $r[0]['option_value'];
     }
-    private function put($key,$prior,$value) {
+    private function put($key,$prior,$value,?int $page=null) {
+        $op=$key===self::MANIFEST_KEY?'manifest':'state';
         $raw=json_encode($value,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
         if(strlen($raw)>48*1024*1024)llsd_fail('CANDIDATE_STATE_SIZE');
-        if($prior===null)$this->q("INSERT INTO `{$this->options}` (option_name,option_value,autoload) VALUES (?,?,'no')",[$key,$raw]);
-        elseif($prior!==$raw)$this->q("UPDATE `{$this->options}` SET option_value=? WHERE option_name=? AND BINARY option_value=BINARY ?",[$raw,$key,$prior]);
+        if($prior===null)$this->q("INSERT INTO `{$this->options}` (option_name,option_value,autoload) VALUES (?,?,'no')",[$key,$raw],$op.'_insert',$page);
+        elseif($prior!==$raw)$this->q("UPDATE `{$this->options}` SET option_value=? WHERE option_name=? AND BINARY option_value=BINARY ?",[$raw,$key,$prior],$op.'_update',$page);
         if($this->option($key)!==$raw)llsd_fail('CANDIDATE_CAS');
         return $raw;
     }
     private function transaction(callable $fn) {
         $this->publisher->assertReady();
-        $this->q('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $this->q('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ',[],'transaction_isolation');
         if(!$this->db->begin_transaction())llsd_fail('CANDIDATE_BEGIN');
         $commit=false;
         try{
@@ -93,7 +116,7 @@ final class Lls1CandidateStore {
             if(!is_int($s['attempt']['failures']??null)||$s['attempt']['failures']<0)llsd_fail('CANDIDATE_STATE');
             // No writes to the live directory. A previous incomplete candidate
             // can be discarded only when state is not LOADING.
-            $this->q("DELETE FROM `{$this->candidate}`");
+            $this->q("DELETE FROM `{$this->candidate}`",[],'candidate_clear');
             $m=llsd_manifest_new($this->size,$now);
             $s['attempt']=array_merge($s['attempt'],['candidate_token'=>$token,'source'=>$source,'owner'=>$owner,'started'=>$now,
                 'next'=>0,'sealed'=>false,'manifest_digest'=>llsd_fingerprint($m),'inflight'=>null,'not_before'=>$now,'retries'=>0]);
@@ -122,15 +145,17 @@ final class Lls1CandidateStore {
             $cols=lls1_vendor_columns();$fields=implode(',',array_map(fn($c)=>"`$c`",$cols));
             $params=implode(',',array_fill(0,count($cols),'?'));
             $sql="INSERT INTO `{$this->candidate}` ($fields) VALUES ($params)";
+            $ordinal=0;
             foreach($page['content'] as $point){
+                ++$ordinal;
                 if(($point['rate']??null)===null||$point['rate']===[])continue;
-                $row=lls1_vendor_row($point,$now);$this->q($sql,array_values($row));
+                $row=lls1_vendor_row($point,$now);$this->q($sql,array_values($row),'candidate_insert',$a['next'],$ordinal);
                 if($this->db->affected_rows!==1)llsd_fail('CANDIDATE_WRITE');
             }
             $s['attempt']['manifest_digest']=llsd_fingerprint($next);$s['attempt']['next']=$next['next'];$s['attempt']['sealed']=llsd_manifest_ready($next);
             $s['attempt']['inflight']=null;$s['attempt']['not_before']=$now+5;$s['attempt']['retries']=0;
-            $this->put(self::MANIFEST_KEY,$mr,$next);
-            $this->put(Lls1AtomicPublisher::STATE_KEY,$raw,$s);
+            $this->put(self::MANIFEST_KEY,$mr,$next,$a['next']);
+            $this->put(Lls1AtomicPublisher::STATE_KEY,$raw,$s,$a['next']);
             return ['next'=>$next['next'],'total'=>$next['total_pages'],'sealed'=>llsd_manifest_ready($next)];
         });
     }

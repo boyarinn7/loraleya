@@ -1,0 +1,47 @@
+name: SB-D04 A3 SQL diagnostic delta
+on:
+  push:
+    branches:
+      - work/lora-delivery-01-a3-sql-delta
+    paths:
+      - 'work/delivery-01-single-scan/**'
+      - '.github/workflows/lora-delivery-a3-sql-delta.yml'
+permissions:
+  contents: read
+jobs:
+  delta:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: fixture-only
+          MYSQL_DATABASE: lls1_fixture
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pfixture-only"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: PHP lint and actual SQL error with rollback
+        env:
+          LLS1_SQL_PASSWORD: fixture-only
+        run: |
+          php -l work/delivery-01-single-scan/single-scan-candidate.php
+          php -l work/delivery-01-single-scan/test-a3-sql-diagnostics.php
+          php work/delivery-01-single-scan/test-a3-sql-diagnostics.php
+      - name: Regenerate reviewed loader and archive
+        run: |
+          python3 work/delivery-01-single-scan/build-qa-bundle.py --out /tmp/lls1-a3/SB-D04-A3-SQL-delta.zip
+          unzip -p /tmp/lls1-a3/SB-D04-A3-SQL-delta.zip review-mu/lora-delivery-single-scan-loader.php > /tmp/lls1-loader.php
+          php -l /tmp/lls1-loader.php
+          (cd /tmp/lls1-a3 && sha256sum -c SB-D04-A3-SQL-delta.sha256)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: SB-D04-A3-SQL-delta
+          path: /tmp/lls1-a3/
+          if-no-files-found: error
