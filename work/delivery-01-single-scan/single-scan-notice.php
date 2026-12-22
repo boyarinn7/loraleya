@@ -69,7 +69,10 @@ function lls1_notice_deliver(array $plan,callable $reserve,callable $sender,call
         try{
             $v=$sender($code);
             if(in_array($v,['SENT','SIMULATED'],true))$result=$v;
-        }catch(Throwable $e){$result='FAILED';}
+            elseif($v!==false&&$v!=='FAILED')$result='UNKNOWN';
+        }catch(Throwable $e){$result='UNKNOWN';}
+        // A lost response must keep the original durable reservation.
+        if($result==='UNKNOWN'){$results[$code]='UNKNOWN';continue;}
         $ok=$finish($plan['record']['epoch'],$code,$x['owner'],$result);
         $results[$code]=$ok===true?$result:'FINISH_UNKNOWN';
     }
@@ -130,18 +133,42 @@ final class Lls1NoticeStore {
         });
     }
 }
-/** Staging scheduler entry: commits reservation before emitting synthetic
- * channel output, then commits SIMULATED. Never wp_mail or external API.
- */
+function lls1_notice_message(string $code): array {
+    $text=match($code){
+        'REFRESH_DUE'=>'Пора обновить справочник пунктов выдачи.',
+        'PVZ_REVIEW_REQUIRED'=>'Проверяйте доступность ПВЗ перед отправкой заказов.',
+        'FAILURE_LIMIT'=>'Три обновления подряд завершились ошибкой. Проверьте причину перед новым запуском.',
+        'UNVERIFIED'=>'Целостность справочника не подтверждена. Доставка 5Post приостановлена.',
+        default=>throw new DomainException('NOTICE_CODE')
+    };
+    return ['Лора Лея — 5Post: '.$code,$text."\nОткройте WooCommerce → Справочник 5Post."];
+}
+/** Delivery receipt here means mailer acceptance only. In TEST the only
+ * registered adapter is the simulation below, never wp_mail. */
+function lls1_notice_email(string $code,string $admin,callable $mail): string {
+    if(!filter_var($admin,FILTER_VALIDATE_EMAIL))return 'FAILED';
+    [$subject,$body]=lls1_notice_message($code);
+    $result=$mail($admin,$subject,$body);
+    return $result===true?'SENT':($result===false?'FAILED':'UNKNOWN');
+}
+function lls1_notice_run(Lls1NoticeStore $store,int $now,callable $policy,callable $channel): array {
+    $plan=$store->reserve($now,bin2hex(random_bytes(32)),$policy);
+    return lls1_notice_deliver($plan,static fn($r)=>true,$channel,
+        fn($epoch,$code,$owner,$result)=>$store->finish($epoch,$code,$owner,$result));
+}
 function lls1_notice_tick(): array {
-    if(!lls1_wp_scope()||!defined('WP_CLI')||!WP_CLI)llsd_fail('NOTICE_SCOPE');
-    $db=lls1_wp_db();$store=new Lls1NoticeStore($db,'wpstg0_');
+    $cli=PHP_SAPI==='cli'&&defined('LLS1_A4_SIMULATION')&&LLS1_A4_SIMULATION===true
+        &&defined('DISABLE_WP_CRON')&&DISABLE_WP_CRON;
+    if(!lls1_wp_scope()||(!$cli&&(!defined('WP_CLI')||!WP_CLI)))llsd_fail('NOTICE_SCOPE');
+    $db=lls1_wp_db();
     try{
         try{$binding=lls1_wp_settings()['binding'];}catch(Throwable $e){$binding=null;}
-        $plan=$store->reserve(time(),bin2hex(random_bytes(32)),fn($s,$now)=>is_string($binding)?lls1_wp_policy_for_source($s,$now,$binding):lls1_policy(null,$now));
-        return lls1_notice_deliver($plan,static fn($r)=>true,
-            static fn($code)=>'SIMULATED',
-            fn($epoch,$code,$owner,$result)=>$store->finish($epoch,$code,$owner,$result));
+        return lls1_notice_run(new Lls1NoticeStore($db,'wpstg0_'),time(),
+            fn($s,$now)=>is_string($binding)?lls1_wp_policy_for_source($s,$now,$binding):lls1_policy(null,$now),
+            static function($code){
+                lls1_notice_message($code);
+                return 'SIMULATED';
+            });
     }finally{$db->close();}
 }
 function lls1_notice_status(): array {

@@ -6,6 +6,7 @@
 require_once __DIR__.'/single-scan-order-flags.php';
 require_once __DIR__.'/single-scan-shipment-contract.php';
 require_once __DIR__.'/single-scan-dispatch-inputs.php';
+require_once __DIR__.'/single-scan-a4.php';
 const LLS1_REVIEW_META='_lls1_pvz_confirmation';
 const LLS1_FORM_META='_lls1_pvz_package';
 function lls1_dispatch_decimal($v): string {
@@ -65,7 +66,7 @@ function lls1_order_snapshot($order): array {
         'billing'=>$order->get_address('billing'),'shipping'=>$order->get_address('shipping'),
         'currency'=>$order->get_currency(),'total'=>(string)$order->get_total('edit'),
         'shipping_total'=>(string)$order->get_shipping_total('edit'),'total_tax'=>(string)$order->get_total_tax('edit'),
-        'payment_method'=>$order->get_payment_method(),'status'=>$order->get_status(),
+        'transaction'=>$order->get_transaction_id('edit'),'payment_method'=>$order->get_payment_method(),'status'=>$order->get_status(),
         'refund_total'=>(string)$order->get_total_refunded(),'items'=>$lines,'quote'=>$q];
 }
 function lls1_order_revision(): array {
@@ -156,7 +157,7 @@ JS;
  * It does not grant transport authorization. The independently reviewed
  * final payload/nonce adapter is still missing.
  */
-function lls1_dispatch_preflight($order,$form): array {
+function lls1_dispatch_context($order,$form): array {
     $snapshot=lls1_order_snapshot($order);$revision=lls1_order_revision();
     $normalized=lls1_dispatch_form($form);
     $expected=lls1_dispatch_wp_expected($order,$snapshot,$normalized,$form,true);
@@ -166,19 +167,27 @@ function lls1_dispatch_preflight($order,$form): array {
     // A previous or unresolved transmission never qualifies.
     $db=lls1_wp_db();try{$reservation=(new Lls1ShipmentReservation($db,'wpstg0_'))->read($snapshot['order_id']);}finally{$db->close();}
     $guards=lls1_order_unsent($order)&&$reservation===null&&lls1_hash($snapshot['expected_digest']);
-    return lls1_review_gate($revision['mode'],lls1_order_review_status($order),$binding,$order->get_meta(LLS1_REVIEW_META),time(),$guards);
+    $decision=lls1_review_gate($revision['mode'],lls1_order_review_status($order),$binding,$order->get_meta(LLS1_REVIEW_META),time(),$guards);
+    return ['snapshot'=>$snapshot,'expected'=>$expected,'form'=>$normalized,'decision'=>$decision];
+}
+function lls1_dispatch_preflight($order,$form): array {
+    return lls1_dispatch_context($order,$form)['decision'];
+}
+function lls1_a4_current_request(): array {
+    $raw=wp_unslash($_POST['form']??[]);
+    $form=lls1_dispatch_form($raw);
+    if(!lls1_wp_scope()||($_SERVER['REQUEST_METHOD']??'')!=='POST'
+        ||($_POST['action']??null)!=='five_post_send_order'||!lls1_order_can_manage($form['order_id'])
+        ||!check_ajax_referer('fivepost_admin','lls1_fivepost_nonce',false))llsd_fail('ACCESS_DENIED');
+    return lls1_dispatch_context(wc_get_order($form['order_id']),$raw);
 }
 function lls1_dispatch_early(): void {
     // All real staging sends remain forbidden even if preflight passes.
     // Do not fabricate a vendor nonce contract or a successful shipment.
     $code='STAGING_SEND_DISABLED';
     try{
-        $raw=wp_unslash($_POST['form']??[]);$form=lls1_dispatch_form($raw);
-        if(($_SERVER['REQUEST_METHOD']??'')!=='POST'||!lls1_order_can_manage($form['order_id'])||!check_ajax_referer('fivepost_admin','lls1_fivepost_nonce',false))$code='ACCESS_DENIED';
-        else{
-            $result=lls1_dispatch_preflight(wc_get_order($form['order_id']),$raw);
-            if(!$result['allow'])$code=$result['reason'];
-        }
+        $result=lls1_a4_current_request()['decision'];
+        if(!$result['allow'])$code=$result['reason'];
     }catch(Throwable $e){$code=lls1_net_code($e);}
     wp_send_json_error(['code'=>$code],403);
 }
@@ -192,6 +201,30 @@ function lls1_dispatch_is_order_route($url): bool {
 function lls1_dispatch_http_hold($pre,$args,$url) {
     if(lls1_dispatch_is_order_route($url))return new WP_Error('lls1_staging_send_hold','Actual 5Post order transmission is not authorized on staging.');
     return $pre;
+}
+// 1.0.12 posts to the root admin URL even for a subdirectory install.
+// Stop the delegated handler before jQuery sees the click. No nonce is
+// ever attached to a production URL. Server-side 403 and HTTP hold remain.
+function lls1_dispatch_test_stop(): void {
+    if(!lls1_wp_scope())return;
+    echo <<<'HTML'
+<script>
+document.addEventListener('click',function(e){
+    if(!e.target.closest?.('#send-order'))return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    window.alert('TEST. Передача заказа в 5Post отключена.');
+},true);
+if(window.jQuery?.ajaxPrefilter)window.jQuery.ajaxPrefilter(function(options,original,xhr){
+    const data=original.data;
+    const actions=typeof data==='string'?new URLSearchParams(data).getAll('action'):[data?.action];
+    const url=new URL(options.url,location.href);
+    const root=url.origin===location.origin && url.pathname==='/wp-admin/admin-ajax.php';
+    if(actions.includes('five_post_send_order') || (root && actions.some(a=>typeof a==='string' && a.startsWith('five_post_'))))
+        xhr.abort('STAGING_SEND_DISABLED');
+});
+</script>
+HTML;
 }
 /** Scope the nonce to same-origin native admin AJAX POSTs only.
  * Vendor 1.0.12 currently omits this nonce. jQuery serialization is a
@@ -209,6 +242,7 @@ function lls1_dispatch_nonce_script(): void {
 }
 function lls1_order_confirmation_register(): void {
     add_action('admin_footer','lls1_dispatch_nonce_script');
+    add_action('admin_head','lls1_dispatch_test_stop');
     add_action('wp_ajax_lls1_confirm_order','lls1_order_confirm_ajax');
     add_action('woocommerce_admin_order_data_after_shipping_address','lls1_order_confirmation_panel',20);
     add_action('wp_ajax_five_post_send_order','lls1_dispatch_early',PHP_INT_MIN+1);

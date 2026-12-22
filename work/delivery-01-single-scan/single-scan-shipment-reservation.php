@@ -5,7 +5,11 @@
  * No release/retry operation in this scope, even on a reported refusal.
  */
 require_once __DIR__.'/single-scan-shipment-expected.php';
-final class Lls1ShipmentReservation {
+interface Lls1A4Ledger {
+    public function reserve(int $id,string $sender,string $bodyDigest,string $owner,int $now): array;
+    public function finish(int $id,string $owner,$http,$created,$identifiersVerified,int $now): array;
+}
+final class Lls1ShipmentReservation implements Lls1A4Ledger {
     private mysqli $db;
     private string $options;
     public function __construct(mysqli $db,string $prefix) {

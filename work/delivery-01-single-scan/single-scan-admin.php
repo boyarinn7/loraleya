@@ -15,7 +15,13 @@ function lls1_admin_policy(): array {
 function lls1_admin_notice(): void {
     if(!lls1_wp_scope()||!current_user_can('manage_woocommerce'))return;
     $p=lls1_admin_policy();
-    if($p['notice']==='OK')return;
+    if($p['notice']==='OK'){
+        $status=lls1_notice_status();
+        $last=$status['heartbeat']??null;
+        if(is_int($last)&&$last<=time()&&time()-$last<=3600)return;
+        echo '<div class="notice notice-warning"><p>5Post. Независимый контроль уведомлений не подтверждён.</p></div>';
+        return;
+    }
     $msg=$p['mode']==='UNSAFE'?'Целостность справочника 5Post не подтверждена.':
         ($p['mode']==='DEGRADED'?'Справочник 5Post требует обновления. Проверяйте ПВЗ заказов перед отправкой.':'Пора обновить справочник 5Post.');
     if(function_exists('lls1_notice_status')){
