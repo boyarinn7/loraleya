@@ -7,6 +7,7 @@ require_once __DIR__.'/single-scan-order-flags.php';
 require_once __DIR__.'/single-scan-shipment-contract.php';
 require_once __DIR__.'/single-scan-dispatch-inputs.php';
 require_once __DIR__.'/single-scan-a4.php';
+require_once __DIR__.'/single-scan-yookassa.php';
 const LLS1_REVIEW_META='_lls1_pvz_confirmation';
 const LLS1_FORM_META='_lls1_pvz_package';
 function lls1_dispatch_decimal($v): string {
@@ -154,8 +155,8 @@ JS;
     }catch(Throwable $e){echo '<p>'.esc_html('Подтверждение пока невозможно: '.lls1_net_code($e)).'</p>';}
 }
 /** Read-only decision against actual saved order + actual native form.
- * It does not grant transport authorization. The independently reviewed
- * final payload/nonce adapter is still missing.
+ * TEST keeps its unconditional transport hold. Only an admitted release
+ * may connect the payment boundary to a live sender.
  */
 function lls1_dispatch_context($order,$form): array {
     $snapshot=lls1_order_snapshot($order);$revision=lls1_order_revision();

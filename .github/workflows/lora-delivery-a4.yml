@@ -1,4 +1,4 @@
-name: SB-D04 A4 dispatch and notices
+name: SB-D04 A4 final payment delta
 on:
   push:
     branches:
@@ -12,29 +12,24 @@ jobs:
   delta:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: fixture-only
-          MYSQL_DATABASE: lls1_fixture
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h localhost -pfixture-only"
-          --health-interval=10s --health-timeout=5s --health-retries=12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: A4 offline tests only
+      - name: Verify pinned public WooCommerce plugin for offline SDK tests
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 https://downloads.wordpress.org/plugin/yookassa.2.17.3.zip -o /tmp/yookassa.zip
+          echo '6d026878d9c478fedd694d8bc0f3a8f04c434ad471dee365346bca230ad33b7d  /tmp/yookassa.zip' | sha256sum -c -
+          unzip -q /tmp/yookassa.zip -d /tmp/lls1-public
+      - name: A4 payment and refunds only
         env:
-          LLS1_SQL_PASSWORD: fixture-only
+          YK_A4_ROOT: /tmp/lls1-public/yookassa
         working-directory: work/delivery-01-single-scan
         run: |
-          for f in single-scan-{dispatch,shipment-reservation,admin,notice,a4}.php a4-notice-cli.php test-a4.php; do php -l "$f"; done
-          node test-a4-js.cjs
-          php test-a4.php --sql
+          for f in single-scan-{dispatch,yookassa}.php fixture-a4-yookassa.php test-a4-{payment,payment-wp,native.inc}.php; do php -l "$f"; done
+          for f in test-a4-payment.php test-a4-payment-wp.php; do
+            php -d allow_url_fopen=0 -d disable_functions=curl_exec,curl_multi_exec,fsockopen,pfsockopen,stream_socket_client "$f"
+          done
       - name: Regenerate reviewed loader and archive
         run: |
           python3 work/delivery-01-single-scan/build-qa-bundle.py --out /tmp/lls1-a4/SB-D04-A4.zip

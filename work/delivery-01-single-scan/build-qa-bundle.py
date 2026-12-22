@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 NEW = ROOT / "work/delivery-01-single-scan"
 OLD = ROOT / "work/delivery-01-sync-manual"
 RUNTIME = (
-    "single-scan-a4.php", "single-scan-admin.php", "single-scan-candidate.php",
+    "single-scan-a4.php", "single-scan-yookassa.php", "single-scan-admin.php", "single-scan-candidate.php",
     "single-scan-checkout.php", "single-scan-core.php",
     "single-scan-dispatch.php", "single-scan-dispatch-inputs.php", "single-scan-notice.php", "single-scan-shipment-contract.php", "single-scan-shipment-expected.php", "single-scan-shipment-reservation.php",
     "single-scan-order-flags.php", "single-scan-order-review.php",
