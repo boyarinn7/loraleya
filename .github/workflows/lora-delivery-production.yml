@@ -1,0 +1,29 @@
+name: Lora 5Post production candidate only
+on:
+  push:
+    branches: [work/lora-delivery-01-production]
+    paths:
+      - 'work/delivery-01-production/**'
+      - '.github/workflows/lora-delivery-production.yml'
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - working-directory: work/delivery-01-production
+        run: |
+          sh verify.sh
+          mkdir /tmp/ll-prod
+          python3 build.py /tmp/ll-prod/Lora-5Post-RC1.zip
+          cd /tmp/ll-prod
+          sha256sum -c Lora-5Post-RC1.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Lora-5Post-RC1
+          path: /tmp/ll-prod/
+          if-no-files-found: error

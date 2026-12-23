@@ -1,0 +1,70 @@
+<?php
+/** Plugin Name: Lora Leya — 5Post production */
+defined('ABSPATH')||exit;
+if(basename(rtrim(ABSPATH,'/'))==='test'||str_starts_with((string)$GLOBALS['wpdb']->base_prefix,'wpstg'))return;
+define('LLP_PRIVATE',dirname(rtrim(ABSPATH,'/'),2).'/lora-5post-production');
+function llp_config(): array {
+    $file=LLP_PRIVATE.'/profile.json';
+    if(!is_file($file)||is_link($file)||!is_readable($file))return [];
+    $cfg=json_decode((string)@file_get_contents($file),true);
+    return is_array($cfg)?$cfg:[];
+}
+function llp_scope(): bool {
+    global $wpdb;
+    $cfg=llp_config();$path=rtrim(ABSPATH,'/');
+    return defined('LLP_PREFIX')&&($cfg['root']??null)===$path&&realpath($path)===$path
+        &&basename($path)==='loraleya.ru'&&wp_get_environment_type()==='production'&&!is_multisite()
+        &&rtrim(home_url('/'),'/')==='https://loraleya.ru'&&rtrim(site_url('/'),'/')==='https://loraleya.ru'
+        &&($cfg['prefix']??null)===LLP_PREFIX&&$wpdb->base_prefix===LLP_PREFIX&&$wpdb->prefix===LLP_PREFIX
+        &&$wpdb->options===LLP_PREFIX.'options'&&!function_exists('lora5_guard_allowed')
+        &&!defined('LLSD_ROLLBACK_HOLD')&&!file_exists(LLP_PRIVATE.'/HOLD');
+}
+function llp_enabled(string $key): bool {
+    clearstatcache();
+    return defined('LLP_READY')&&llp_scope()&&(llp_config()[$key]??null)===true;
+}
+// Remains active even when the private payload is absent, damaged or held.
+add_filter('woocommerce_package_rates',static function($rates){
+    foreach($rates as $rate)if($rate->get_method_id()==='fivepost_shipping_method'
+        &&llp_enabled('sales')&&function_exists('llra_active')&&llra_active()&&lls1_checkout_context())return $rates;
+    foreach($rates as $key=>$rate)if($rate->get_method_id()==='fivepost_shipping_method')unset($rates[$key]);
+    return $rates;
+},PHP_INT_MAX);
+add_action('woocommerce_checkout_create_order',static function($o,$data){
+    if(llp_enabled('sales')&&function_exists('llodg_before_save')&&llra_active())return;
+    foreach((array)($data['shipping_method']??[]) as $m)if(str_starts_with((string)$m,'fivepost_shipping_method'))throw new RuntimeException('5Post временно недоступен.');
+    foreach($o->get_items('shipping') as $i)if($i->get_method_id()==='fivepost_shipping_method')throw new RuntimeException('5Post временно недоступен.');
+},PHP_INT_MIN,2);
+foreach(['wp_ajax_five_post_send_order'=>'dispatch','wp_ajax_five_post_force_renew_points'=>'directory'] as $hook=>$flag){
+    add_action($hook,static function()use($flag){if(!llp_enabled($flag))wp_send_json_error(['code'=>'5POST_HOLD'],403);},PHP_INT_MIN);
+}
+function llp_stop_native_refresh(){remove_all_actions('five_post_every_minute_event');}
+add_action('five_post_every_minute_event','llp_stop_native_refresh',PHP_INT_MIN);
+add_filter('pre_http_request',static function($pre,$args,$url){
+    if(!llp_enabled('dispatch')&&in_array(strtolower((string)parse_url($url,PHP_URL_HOST)),['api-omni.x5.ru','api-preprod-omni.x5.ru'],true)
+        &&in_array(strtolower(rtrim((string)parse_url($url,PHP_URL_PATH),'/')),['/api/v3/orders','/api/v1/createorder'],true))
+        return new WP_Error('llp_hold','5Post HOLD');
+    return $pre;
+},PHP_INT_MIN,3);
+(function(){
+    $p=llp_config()['prefix']??'';
+    if(!is_string($p)||!preg_match('/\A[A-Za-z0-9_]{1,34}\z/D',$p)||$p==='lls1test_')return;
+    define('LLP_PREFIX',$p);
+    if(!llp_scope()||PHP_VERSION_ID<80200||!extension_loaded('mysqli')||!extension_loaded('mysqlnd')||!extension_loaded('mbstring'))return;
+    $dir=LLP_PRIVATE.'/release';
+    $files=[
+/*HASHES*/
+    ];
+    foreach($files as $rel=>$h){
+        $path=$dir.'/'.$rel;
+        if(realpath($path)!==$path||!is_readable($path)||hash_file('sha256',$path)!==$h)return;
+    }
+    foreach(['lls1_wp_register','llodg_before_save','lldfix_rates','llra_active','llsd_state','llsd_fail'] as $name)
+        if(function_exists($name))return;
+    define('LLP_BOUND',true);
+    $main=$dir.'/delivery-01-single-scan/';
+    foreach(['order-guard','checkout-fix-r3','locality-adapter'] as $part)require_once $main.'lora-delivery-'.$part.'.php';
+    require_once $main.'single-scan-wordpress.php';
+    lls1_wp_register();
+    define('LLP_READY',true);
+})();

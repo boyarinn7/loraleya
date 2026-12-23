@@ -1,0 +1,29 @@
+{
+  "commit": "786b860f77da624a980b7e04ce2df2646c5a6b9d",
+  "files": {
+    "work/delivery-01-single-scan/single-scan-a4.php": "64570e847eab7dacd17f13a234c87795187a6531",
+    "work/delivery-01-single-scan/single-scan-admin.php": "c3bd106e9858252e0f50ee4aaf250aa2c6c66652",
+    "work/delivery-01-single-scan/single-scan-candidate.php": "24128ceae8d96e7021ed0a0eee4186eecd6bac4a",
+    "work/delivery-01-single-scan/single-scan-checkout.php": "18103cc16a9a1ec1ea37fdd7f0e56e1a3d4bcacc",
+    "work/delivery-01-single-scan/single-scan-core.php": "a817c1759c150a7eeb4d5106d6c841cbdb528e23",
+    "work/delivery-01-single-scan/single-scan-dispatch-inputs.php": "aafafc69ded7bfe891dc253570c04bbf7defd8b1",
+    "work/delivery-01-single-scan/single-scan-dispatch.php": "25770c54d541277e96ea883c835c1ea18cf8a49b",
+    "work/delivery-01-single-scan/single-scan-notice.php": "2fc728a3c09a9747b4e723a35c6b9ab6ea125a62",
+    "work/delivery-01-single-scan/single-scan-order-flags.php": "67ae0d5b5e9ff0fab0a27faed5a002195f913e70",
+    "work/delivery-01-single-scan/single-scan-order-review.php": "aaafc581dc2a8e44f9b3c54b4f3a045f9eb7bc3c",
+    "work/delivery-01-single-scan/single-scan-publish.php": "6438980c58f244e22cdb165547806bab750a3fd3",
+    "work/delivery-01-single-scan/single-scan-readonly.php": "5fe9397847c056fc082fa4665166475368a6dfd6",
+    "work/delivery-01-single-scan/single-scan-shipment-contract.php": "b2d9f5288758a7b01459b73b8ee5f753f3f6941b",
+    "work/delivery-01-single-scan/single-scan-shipment-expected.php": "92bfb74b632d15d88281eb9549ceea7fd87d4418",
+    "work/delivery-01-single-scan/single-scan-shipment-reservation.php": "e918397c1f7af9567e0819c44c5c0b3b60d7a5db",
+    "work/delivery-01-single-scan/single-scan-vendor.php": "9f073cbd532e14ca6a428089ea25416959977dce",
+    "work/delivery-01-single-scan/single-scan-wordpress.php": "94b87f793206872f94edd42ad3f4a4b457285d10",
+    "work/delivery-01-single-scan/single-scan-yookassa.php": "adc15888d861db024977081c2e29b6f68b8b800c",
+    "work/delivery-01-single-scan/integration/lora-delivery-checkout-fix-r3.php": "aabbf72a33bf1fc9cfeeb3d5b59b9c9d48eb3e96",
+    "work/delivery-01-single-scan/integration/lora-delivery-locality-adapter.php": "dbe598e070f0c7eff1ac97f9c69a34004b55b6cc",
+    "work/delivery-01-single-scan/integration/lora-delivery-order-guard.php": "33cdf7d6e7fd7a0502ea939e6624296b2f2b6ead",
+    "work/delivery-01-sync-manual/sync-projection.php": "1ad5577240bf45ee33db7e476e208f77b850e127",
+    "work/delivery-01-sync-manual/sync-manifest.php": "676bb6f39c20350942c8aa46d197fb3b960483c9",
+    "work/delivery-01-single-scan/a4-notice-cli.php": "721467c67b26a5225299839af850910b9d4840b9"
+  }
+}

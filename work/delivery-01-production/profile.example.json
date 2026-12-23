@@ -1,0 +1,11 @@
+{
+  "root": "",
+  "prefix": "",
+  "directory": false,
+  "sales": false,
+  "mail": false,
+  "dispatch": false,
+  "pilot_order": 0,
+  "release_all": false,
+  "mailbox_sha256": ""
+}
