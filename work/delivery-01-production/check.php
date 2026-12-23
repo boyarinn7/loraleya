@@ -28,7 +28,27 @@ function profile(){global $base,$p;file_put_contents($base.'/profile.json',json_
 profile();
 if($argv[2]==='hold')touch($base.'/HOLD');
 if($argv[2]==='damage')file_put_contents($base.'/release/migration.php','x',FILE_APPEND);
-require ABSPATH.'wp-content/mu-plugins/00-lora-5post-production.php';
+$mu=ABSPATH.'wp-content/mu-plugins/';
+if($argv[2]!=='fallback')require $mu.'00-lora-5post-guard.php';
+if($argv[2]!=='absent')require $mu.'00-lora-5post-production.php';
+function WC(){return (object)['session'=>new class{function get($key,$default){return $GLOBALS['chosen']??[];}}];}
+foreach(['woocommerce_store_api_checkout_update_order_from_request','woocommerce_store_api_checkout_order_processed'] as $name){
+    $guards=$calls[$name][PHP_INT_MIN]??[];
+    check($guards===['llp_store_api_guard'],'independent Store API hooks');
+    foreach(['shipping','session','meta','other'] as $case){
+        $chosen=[$case==='session'?'fivepost_shipping_method:pickup':'other:1'];
+        $order=new class($case){
+            function __construct(private $case){}
+            function get_items($type){return [$this];}
+            function get_method_id(){return $this->case==='shipping'?'fivepost_shipping_method':'other';}
+            function get_meta($key){return $this->case==='meta'?'fivepost':'';}
+        };
+        $denied=false;
+        try{$guards[0]($order);}catch(RuntimeException $e){$denied=true;}
+        check($denied===($case!=='other'),'Store API '.$case);
+    }
+}
+if($argv[2]==='absent'||$argv[2]==='fallback'){echo "PASS $argv[2]\n";exit;}
 check(isset($calls['wp_ajax_five_post_send_order'][PHP_INT_MIN]),'guard');
 check(!llp_enabled('dispatch'),'default');
 if($argv[2]!=='normal'){check(!defined('LLP_READY'),'scope');echo "PASS $argv[2]\n";exit;}

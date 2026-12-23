@@ -46,7 +46,7 @@ try{
     if(!defined('LLP_READY')||!llp_scope()||!DISABLE_WP_CRON||!DOING_CRON||!llra_active())throw new RuntimeException();
     $binding=lls1_wp_settings()['binding'];
     $llpStage='CONTRACT';
-    if(!defined('YOOKASSA_VERSION')||YOOKASSA_VERSION!=='2.17.3'||!extension_loaded('curl')
+    if(!defined('YOOKASSA_VERSION')||YOOKASSA_VERSION!=='2.18.0'||!extension_loaded('curl')
         ||get_option('woocommerce_weight_unit')!=='kg'||get_option('woocommerce_dimension_unit')!=='cm'
         ||get_woocommerce_currency()!=='RUB'||!get_option('yookassa_shop_id')
         ||(WC()->payment_gateways()->payment_gateways()['yookassa_epl']->enabled??null)!=='yes')llsd_fail('PROFILE');

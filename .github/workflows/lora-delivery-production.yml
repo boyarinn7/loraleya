@@ -19,11 +19,15 @@ jobs:
         run: |
           sh verify.sh
           mkdir /tmp/ll-prod
-          python3 build.py /tmp/ll-prod/Lora-5Post-RC1.zip
+          python3 build.py /tmp/ll-prod/Lora-5Post-RC2.zip
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --max-time 60 https://downloads.wordpress.org/plugin/yookassa.2.18.0.zip -o /tmp/y218.zip
+          echo '835c161037acf2bf43d5c163ae0541f1abd14c014e1630325ede2a1652c12e42  /tmp/y218.zip' | sha256sum -c -
+          unzip -q /tmp/y218.zip -d /tmp/yk218
+          YK_RC2_ROOT=/tmp/yk218/yookassa sh mock.sh /tmp/ll-prod/Lora-5Post-RC2.zip
           cd /tmp/ll-prod
-          sha256sum -c Lora-5Post-RC1.sha256
+          sha256sum -c Lora-5Post-RC2.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: Lora-5Post-RC1
+          name: Lora-5Post-RC2
           path: /tmp/ll-prod/
           if-no-files-found: error

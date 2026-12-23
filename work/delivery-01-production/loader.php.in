@@ -30,6 +30,7 @@ add_filter('woocommerce_package_rates',static function($rates){
     foreach($rates as $key=>$rate)if($rate->get_method_id()==='fivepost_shipping_method')unset($rates[$key]);
     return $rates;
 },PHP_INT_MAX);
+/*STORE_GUARD*/
 add_action('woocommerce_checkout_create_order',static function($o,$data){
     if(llp_enabled('sales')&&function_exists('llodg_before_save')&&llra_active())return;
     foreach((array)($data['shipping_method']??[]) as $m)if(str_starts_with((string)$m,'fivepost_shipping_method'))throw new RuntimeException('5Post временно недоступен.');

@@ -28,7 +28,7 @@ function lls1_dispatch_early(): void {
     try{
         $id=lls1_dispatch_form(wp_unslash($_POST['form']??[]))['order_id'];
         if(!llp_can_send($id))llp_reply('HOLD');
-        $ctx=lls1_a4_current_request();
+        try{$ctx=lls1_a4_current_request();}finally{llp_checkout_release();}
         if(($ctx['decision']['allow']??null)!==true)llp_reply('MANUAL_REVIEW');
         $GLOBALS['llp_request']=[$id,llsd_fingerprint($ctx)];
     }catch(Throwable $e){llp_reply('MANUAL_REVIEW');}
@@ -45,7 +45,7 @@ function llp_save_ids(int $id,string $sender,array $r): array {
     $order=llp_order($id);
     if(!lls1_order_unsent($order))return [];
     foreach($meta as $key=>$v)$order->update_meta_data($key,$v);
-    $order->update_meta_data('_fivepost_sender_order_id_time',current_time('mysql'));
+    $order->update_meta_data('_fivepost_sender_order_id_time',date('Y-m-d H:i:s'));
     $order->update_meta_data('_fivepost_order_paytype','Bill');
     $order->save_meta_data();
     $fresh=llp_order($id);$out=[];
@@ -79,6 +79,8 @@ function lls1_dispatch_http_hold($pre,$args,$url){
         $db=lls1_wp_db();$ledger=new Lls1ShipmentReservation($db,LLP_PREFIX);
         $saved=[];
         $send=static function($url,$wire)use(&$ticket,$id,$auth,&$saved){
+            // A4 has committed both unique reservation keys. No network under the publication lock.
+            llp_checkout_release();
             $sender=json_decode($wire['body'],true,64,JSON_THROW_ON_ERROR)['partnerOrders'][0]['senderOrderId'];
             $ticket=['id'=>$id,'body'=>$wire['body'],'auth'=>$auth];
             try{
@@ -94,6 +96,6 @@ function lls1_dispatch_http_hold($pre,$args,$url){
         $result=lls1_a4_yk_dispatch($ledger,$url,$args,$load,$send,$read);
         $state=$result['state'];
     }catch(Throwable $e){$state='UNKNOWN';}
-    finally{if($db instanceof mysqli)$db->close();}
+    finally{llp_checkout_release();if($db instanceof mysqli)$db->close();}
     llp_reply($state);
 }

@@ -26,6 +26,7 @@ def prod(n,s):
         s=s.replace("    $settings=lls1_wp_settings();$db=lls1_wp_db();$lock=lls1_wp_lock_name();","    if($action!=='status'&&!llp_enabled('directory'))llsd_fail('DIRECTORY_HOLD');\n    $settings=lls1_wp_settings();$db=lls1_wp_db();$lock=lls1_wp_lock_name();")
     if n=='single-scan-candidate.php':s=s.replace("($prefix!=='lls1test_'&&$size!==1000)","$size!==1000")
     if n=='single-scan-dispatch.php':
+        s=s.replace("'decision'=>$decision];","'decision'=>$decision,'revision'=>$revision];")
         s=cut(s,'function lls1_dispatch_early()', 'function lls1_dispatch_is_order_route','')
         s=cut(s,'function lls1_dispatch_http_hold(', 'function lls1_dispatch_nonce_script()', "require_once __DIR__.'/bridge.php';\n")
         s=s.replace("    add_action('admin_head','lls1_dispatch_test_stop');","")
@@ -33,6 +34,9 @@ def prod(n,s):
     if n=='single-scan-dispatch-inputs.php':
         s=s.replace(",'https://api-preprod-omni.x5.ru/api/v3/orders'","")
     if n=='single-scan-checkout.php':
+        s=cut(s,'function lls1_checkout_context()', '    if($failed||', (D/'checkout-release.inc').read_text())
+        s=cut(s,'            register_shutdown_function(static function()use($db)', '        }\n        $r=$db->execute_query', '')
+        s=s.replace('if($db instanceof mysqli){try{$db->rollback();}catch(Throwable $ignored){}}return null;', 'llp_checkout_release();return null;')
         s=s.replace("if($failed||!lls1_wp_scope()", "if($failed||!llp_enabled('sales')||!lls1_wp_scope()")
         s=s.replace("!llp_enabled('sales')||!lls1_wp_scope()", "(!llp_enabled('sales')&&!(PHP_SAPI==='cli'&&defined('LLP_JOB')&&LLP_JOB==='proof'))||!lls1_wp_scope()")
     if n=='single-scan-notice.php':
@@ -43,6 +47,8 @@ def prod(n,s):
     if n=='single-scan-admin.php':
         s=s.replace('el("setup").disabled=busy||state!==null;', 'el("setup").hidden=true;')
     if n=='single-scan-yookassa.php':
+        s=s.replace("YOOKASSA_VERSION!=='2.17.3'", "YOOKASSA_VERSION!=='2.18.0'")
+        s=s.replace('        $before=llsd_fingerprint($ctx);','        $before=llsd_fingerprint($ctx);\n        llp_checkout_release();')
         s=s.replace("||$wpdb->prefix==='wpstg0_'","||!llp_scope()")
         s=s.replace(',?callable $fixture=null','').replace("        if($fixture!==null&&(PHP_SAPI!=='cli'||defined('ABSPATH')))return $manual;",'').replace("($fixture??'lls1_yk_wp_receipt')(","lls1_yk_wp_receipt(")
     s=s.replace("!in_array($prefix,['wpstg0_','lls1test_'],true)","$prefix!==LLP_PREFIX")
@@ -66,7 +72,10 @@ def assemble():
     out['migration.php']=(D/'migration.php').read_bytes()
     hashes={name:sha(content) for name,content in sorted(out.items())}
     loader=(D/'loader.php.in').read_text().replace('/*HASHES*/',',\n'.join("    '%s'=>'%s'"%(k,v) for k,v in hashes.items()))
+    guard=(D/'store-api.php').read_text()
+    loader=loader.replace('/*STORE_GUARD*/',guard[guard.index("if(!function_exists('llp_store_api_guard'))"):])
     f={'private/release/'+k:v for k,v in out.items()}
+    f['mu-plugins/00-lora-5post-guard.php']=guard.encode()
     f['mu-plugins/00-lora-5post-production.php']=loader.encode()
     for name in ['job.php','profile.example.json','notice.sh']:
         f['private/'+name]=(D/name).read_bytes()
