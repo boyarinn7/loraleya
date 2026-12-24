@@ -18,7 +18,10 @@ jobs:
       - working-directory: work/delivery-01-production/rc3
         run: |
           php -v
-          sh verify.sh
+          mkdir /tmp/rc3-fixture
+          sh dependencies.sh /tmp/rc3-fixture
+          sudo systemctl start mysql
+          WC_ROOT=/tmp/rc3-fixture/woocommerce WP_FORMATTING=/tmp/rc3-fixture/wp-formatting.php sh verify.sh
           mkdir /tmp/ll-rc3
           python3 -B delta.py /tmp/ll-rc3/Lora-5Post-RC3-delta.zip
           cd /tmp/ll-rc3

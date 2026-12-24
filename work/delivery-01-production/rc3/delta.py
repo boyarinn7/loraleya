@@ -1,4 +1,4 @@
-"""Generate a three-file upgrade from the exact published RC2 tree."""
+"""Generate a four-file upgrade from the exact published RC2 tree."""
 from pathlib import Path
 import sys,json,zipfile,io
 here=Path(__file__).resolve().parent
@@ -8,6 +8,7 @@ sha=build.sha
 base='e2bd9954955aacb888ffd7d3cb1735dcd9764502'
 loader='mu-plugins/00-lora-5post-production.php'
 adapter='private/release/delivery-01-single-scan/lora-delivery-locality-adapter.php'
+checkout='private/release/delivery-01-single-scan/single-scan-checkout.php'
 manifest='private/release/delivery-01-sync-manual/sync-manifest.php'
 def once(s,old,new):
     if s.count(old)!=1:raise ValueError(old)
@@ -36,9 +37,14 @@ def delta(rc2):
     }""")
     key='    return llr2loc_identity($a)!==null &&'
     s=once(s,key,"""    $checked=llr2loc_identity($a);
-    if($checked&&llr2loc_moscow($checked))return llr2loc_moscow_name($city)&&llr2loc_moscow_name($state);
+    if($checked&&llr2loc_moscow($checked))return llr2loc_moscow_name($city)&&in_array(llr2loc_normal($state),['москва','москва город'],true);
 """+key)
-    out[adapter]=s.encode()
+    s=once(s,"    $q=$rate->get_meta_data()['_llra_confirmed']??null;", "    $q=llra_stored_quote($rate->get_meta_data()['_llra_confirmed']??null);")
+    out[adapter]=(s+"\n"+(here/'rate.inc').read_text()).encode()
+    s=rc2[checkout].decode()
+    s=once(s,"$q=$rate->get_meta_data()['_llra_confirmed']??null;", "$q=llra_stored_quote($rate->get_meta_data()['_llra_confirmed']??null);")
+    s=once(s,"($m['_llra_confirmed']['lls1_context']??null)===$context", "(llra_stored_quote($m['_llra_confirmed']??null)['lls1_context']??null)===$context")
+    out[checkout]=s.encode()
     guard=rc2[loader].decode()
     for path,b in out.items():
         guard=once(guard,sha(rc2[path]),sha(b))
