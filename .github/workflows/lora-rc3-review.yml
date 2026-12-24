@@ -1,0 +1,29 @@
+name: RC3 checkout contention
+on:
+  push:
+    branches: [work/lora-delivery-01-production]
+    paths:
+      - 'work/delivery-01-production/rc3-review/**'
+      - '.github/workflows/lora-rc3-review.yml'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - working-directory: work/delivery-01-production/rc3-review
+        run: |
+          sudo systemctl start mysql
+          mkdir /tmp/rc3-review
+          sh check.sh /tmp/rc3-review
+          cd /tmp/rc3-review
+          sha256sum -c RC3-review.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: RC3-review
+          path: /tmp/rc3-review/
+          if-no-files-found: error
