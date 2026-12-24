@@ -55,3 +55,25 @@ foreach(['17','-1'] as $precision){
     lls1_wp_get_lock($peer,$lock);lls1_wp_release($peer,$lock);
     printf("PROOF CI PASS n=25373 precision=%s held_ms=%.1f peak_mb=%.1f overlap=BUSY after=OK\n",$precision,$elapsed,memory_get_peak_usage(true)/1048576);
 }
+// Two live MySQL connections. The first owner releases after 150 ms.
+// Only the overlap is simulated. Use the actual new lock acquisition code.
+function add_action(...$a){}
+function add_filter(...$a){}
+function wp_unslash($s){return $s;}
+define('LLP_BOUND',true);
+$root=$argv[1].'/private/release/delivery-01-single-scan';
+require $root.'/lora-delivery-locality-adapter.php';
+require $root.'/single-scan-checkout.php';
+$_GET=['wc-ajax'=>'update_order_review'];
+$_POST=['post_data'=>http_build_query(['shipping_method'=>['fivepost_shipping_method:pickup']])];
+lls1_wp_get_lock($db,$lock);
+$db->query("SELECT SLEEP(0.15), RELEASE_LOCK('$lock')",MYSQLI_ASYNC);
+llp_review_lock($peer);
+$db->reap_async_query();
+if((int)$peer->query("SELECT IS_USED_LOCK('$lock')=CONNECTION_ID()")->fetch_row()[0]!==1)throw new RuntimeException('lock owner');
+lls1_wp_release($peer,$lock);
+lls1_wp_get_lock($db,$lock);
+try{llp_review_lock($peer);throw new RuntimeException('timeout accepted');}
+catch(DomainException $e){if($e->getMessage()!=='DIRECTORY_BUSY')throw $e;}
+lls1_wp_release($db,$lock);
+echo "RC3 overlap PASS short wait owns mutex, long contention rejected\n";

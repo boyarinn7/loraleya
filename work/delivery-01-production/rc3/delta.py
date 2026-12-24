@@ -40,11 +40,20 @@ def delta(rc2):
     if($checked&&llr2loc_moscow($checked))return llr2loc_moscow_name($city)&&in_array(llr2loc_normal($state),['москва','москва город'],true);
 """+key)
     s=once(s,"    $q=$rate->get_meta_data()['_llra_confirmed']??null;", "    $q=llra_stored_quote($rate->get_meta_data()['_llra_confirmed']??null);")
-    out[adapter]=(s+"\n"+(here/'rate.inc').read_text()).encode()
+    s=once(s,"    $fragments['#llra-review-receipt']=", """    $confirmed=$ready&&llodg_verify($data);
+    $price=$confirmed?(string)(int)WC()->cart->get_shipping_total():'';
+    $fragments['#llra-review-receipt']=""")
+    s=once(s, """hidden data-llra-epoch="'.""", """hidden data-llra-price="'.$price.'" data-llra-confirmed="'.($confirmed?'1':'0').'" data-llra-epoch="'.""")
+    s=once(s,"if(row&&row.dataset.lluiStatus==='confirmed')msg.textContent='Регион: '+selected.region+'.';", """if(receipt.dataset.llraConfirmed==='1'){
+  msg.textContent='Регион: '+selected.region+'.';
+  if(!row||row.dataset.lluiStatus!=='confirmed')msg.textContent+=receipt.dataset.llraPrice==='0'?' Доставка бесплатно.':' Доставка '+receipt.dataset.llraPrice+' ₽.';
+ }""")
+    out[adapter]=(s+"\n"+(here/'rate.inc').read_text()+"\n"+(here/'payment.inc').read_text()).encode()
     s=rc2[checkout].decode()
     s=once(s,"$q=$rate->get_meta_data()['_llra_confirmed']??null;", "$q=llra_stored_quote($rate->get_meta_data()['_llra_confirmed']??null);")
     s=once(s,"($m['_llra_confirmed']['lls1_context']??null)===$context", "(llra_stored_quote($m['_llra_confirmed']??null)['lls1_context']??null)===$context")
-    out[checkout]=s.encode()
+    s=once(s,'$db=lls1_wp_db();lls1_wp_get_lock($db,lls1_wp_publication_lock());','$db=lls1_wp_db();llp_review_lock($db);')
+    out[checkout]=(s+"\n"+(here/'review-lock.inc').read_text()).encode()
     guard=rc2[loader].decode()
     for path,b in out.items():
         guard=once(guard,sha(rc2[path]),sha(b))

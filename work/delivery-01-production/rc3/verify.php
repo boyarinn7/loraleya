@@ -3,9 +3,11 @@
 if(PHP_SAPI!=='cli'||$argc!==3)exit(64);
 const LLP_BOUND=true,ARRAY_A=1,PVZ='b81751cb-2fed-48cc-a832-81f127be1001',CITY='0c5b2444-70a0-4932-980c-b4dc0d3f02b5';
 function ok($test,$why){if(!$test)throw new RuntimeException($why);}
-function add_action(...$a){}
+function add_action(...$a){$GLOBALS['hooks'][$a[0]][]=$a[1];}
+function has_action($tag,$fn){return ['llodg_before_save'=>PHP_INT_MAX,'loraleya_checkout_create_order'=>20][$fn]??false;}
+function remove_filter($tag,$fn,$n){return $fn==='loraleya_checkout_available_gateways'&&$n===100;}
 function add_filter(...$a){if($a[0]==='woocommerce_shipping_chosen_method')$GLOBALS['preserve']=$a[1];}
-function has_filter($name,$callback){return ['lldfix_rates'=>120,'llra_rates'=>121][$callback]??false;}
+function has_filter($name,$callback){return ['loraleya_checkout_available_gateways'=>100,'lldfix_rates'=>120,'llra_rates'=>121][$callback]??false;}
 function wp_json_encode($v){return json_encode($v,JSON_THROW_ON_ERROR);}
 function wp_hash($v){return hash_hmac('sha256',$v,'fixture');}
 require __DIR__.'/woo.inc';
@@ -13,6 +15,13 @@ function lls1_pvz_is_excluded($id){return false;}
 
 function loraleya_checkout_delivery_rates($rates,$package){return $rates;}
 class WC_Product{
+    function is_type($t){return in_array('variation',$t,true);}
+    function needs_shipping(){return true;}
+    function is_purchasable(){return true;}
+    function get_stock_status(){return 'instock';}
+    function is_on_backorder($q){return false;}
+    function has_enough_stock($q){return true;}
+    function get_meta($k){return '';}
     function get_id(){return 1;}
     function get_weight(){return '1';}
     function get_length(){return '10';}
@@ -63,7 +72,7 @@ $contents=[['product_id'=>1,'data'=>new WC_Product(),'quantity'=>1]];
 function quote($locality,$state='Москва',$city='Москва'){
     global $contents,$rate,$context,$pkg,$shipping,$rc3;
     $_GET=['wc-ajax'=>'update_order_review'];
-    $form=['shipping_method'=>[METHOD],'billing_city'=>$city,'billing_state'=>$state,'llra_locality'=>llra_token($locality),'fivepost_point_id'=>PVZ,'fivepost_point_zone'=>'1'];
+    $form=['llra_review_epoch'=>'review-1','shipping_method'=>[METHOD],'billing_city'=>$city,'billing_state'=>$state,'llra_locality'=>llra_token($locality),'fivepost_point_id'=>PVZ,'fivepost_point_zone'=>'1'];
     $_POST=['post_data'=>http_build_query($form),'shipping_method'=>[METHOD]];
     $d=['city'=>$city,'state'=>$state,'country'=>'RU','postcode'=>''];
     $p=['destination'=>$d,'contents'=>$contents,'lls1_context'=>['deadline'=>time()+1800,'generation'=>hash('sha256','gen'),'mode'=>'NORMAL']];
@@ -87,6 +96,8 @@ function quote($locality,$state='Москва',$city='Москва'){
     $pkg=$p+['rates'=>$after];$shipping=$r->get_cost();
     ok($q['id']===PVZ&&$q['carrier']==='123.45'&&(float)$q['customer']===$shipping,'bound quote');
     ok(lls1_checkout_generation_ok($form)&&llodg_verify($form),'review verified');
+    $fragment=llra_review_fragment([])['#llra-review-receipt'];
+    ok(str_contains($fragment,'data-llra-price="'.(int)$shipping.'"')&&str_contains($fragment,'data-llra-confirmed="1"')&&str_contains($fragment,'data-llra-epoch="review-1"'),'receipt without optional UI');
     $_POST=$form;$_GET=['wc-ajax'=>'checkout'];
     ok(llodg_verify($form),'final verification');
     return $shipping;
@@ -101,6 +112,9 @@ if(!$rc3){
     echo "RC2 reproduced: Moscow aliases, WC deadline string loses valid quote at 122, precision mismatch\n";
     exit;
 }
+require __DIR__.'/theme-test.inc';
+llra_theme_bridge();
+ok(in_array('llra_online_order',$hooks['woocommerce_checkout_create_order'],true),'theme bridge registration');
 foreach(['17','-1','14'] as $precision){
     ini_set('serialize_precision',$precision);
     $proof=digest($point)===$published;
@@ -110,6 +124,7 @@ foreach(['17','-1','14'] as $precision){
     ok($r['status']==='UNIQUE'&&count($r['matches'])===1&&count(llr2loc_lookup('Мос')['suggestions'])===1,'one suggestion');
     ok(quote($r['matches'][0])===0.0&&quote($b,'Москва город')===0.0,'Moscow');
     ok(!llr2loc_same($otherTown,$a)&&llr2loc_same($c,$b),'actual locality groups');
+    check_theme();
     $method=$pkg['rates'][METHOD];
     $choices=['ll_cdek'=>new WC_Shipping_Rate('ll_cdek','СДЭК',0,[],'ll_cdek'),METHOD=>$method];
     $_GET=['wc-ajax'=>'update_order_review'];
@@ -139,6 +154,9 @@ ok(!llr2loc_same(['locality_fias_code'=>'']+$a,['locality_fias_code'=>'']+$b),'m
 ok(llr2loc_resolve([$a,$b],'Москва',true)['status']==='REFINE','truncated');
 $wpdb->point['rates']=json_encode([['rateValueWithVat'=>123.46]+$rate]);
 ok(digest($wpdb->point)!==$published&&quote($a)===null,'tariff mismatch');
+$wpdb->point=['address_city'=>'Химки','address_region'=>'Московская область','locality_fias_code'=>'70bd93eb-b51a-47b6-a000-000000000004']+$point;
+ok(quote($wpdb->point,'Московская область','Химки')===0.0,'Moscow region');
 $wpdb->point=['address_city'=>'Тула','address_region'=>'Тульская область','locality_fias_code'=>'70bd93eb-b51a-47b6-a000-000000000003']+$point;
 ok(quote($wpdb->point,'Тульская область','Тула')===250.0,'regional quote');
-echo "RC3 PASS WC 11.4.1 actual rate, review and final guard, selection, zone and basket, precision 17/-1/14, restored INI, Moscow 0, region 250, mismatch refused\n";
+check_theme();
+echo "RC3 PASS theme filter, verified order metadata, post-save gateway, WC 11.4.1 actual rate, review and final guard, selection, zone and basket, precision 17/-1/14, restored INI, Moscow and MO 0, region 250, mismatch refused\n";
