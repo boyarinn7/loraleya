@@ -1,0 +1,28 @@
+name: RC3 temporary AJAX observation
+on:
+  push:
+    branches: [work/lora-delivery-01-production]
+    paths:
+      - 'work/delivery-01-production/rc3-trace/**'
+      - '.github/workflows/lora-rc3-trace.yml'
+permissions:
+  contents: read
+jobs:
+  trace:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - working-directory: work/delivery-01-production/rc3-trace
+        run: |
+          mkdir /tmp/rc3-trace
+          sh check.sh /tmp/rc3-trace
+          cd /tmp/rc3-trace
+          sha256sum -c RC3-trace.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: RC3-trace
+          path: /tmp/rc3-trace/
+          if-no-files-found: error
